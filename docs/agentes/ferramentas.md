@@ -21,8 +21,10 @@ As três configurações versionadas são equivalentes. O que elas fazem:
 | Ação                                                                 | Decisão                |
 | -------------------------------------------------------------------- | ---------------------- |
 | Ler ou editar `.env*` (exceto `.env.example`), chaves e `logs/`      | bloqueado              |
-| `git push`, `git reset --hard`, `git clean`, remoção recursiva       | bloqueado              |
+| `git push` sem branch explícita (`git push`, `git push origin`, `HEAD`), force push (`--force*`, `-f`, `-uf`, `+`), `--mirror`, `--all`, `--delete`, `--no-verify`, push na `main` ou na `develop` (inclusive `refs/heads/...`) | bloqueado |
+| `git reset --hard`, `git clean`, remoção recursiva                   | bloqueado              |
 | `git commit`                                                         | pede confirmação       |
+| `git push` de uma branch de trabalho (ADR-013)                       | pede confirmação       |
 | `gh` que cria ou altera algo (issue, PR, label, release, workflow)  | pede confirmação       |
 | Editar `.github/`, `.githooks/` e as configurações das ferramentas   | pede confirmação       |
 | `git status`, `diff`, `log`, `show`; `gh issue`/`pr` `list`, `view`, `diff`, `checks` | liberado |
@@ -35,6 +37,7 @@ Particularidades:
 - **Codex:** só carrega `.codex/` quando o projeto está marcado como confiável. O modo de aprovação fica no `~/.codex/config.toml` de cada pessoa; se ele definir `sandbox_mode`, remova-o para o perfil `projeto` valer.
 - **Gemini CLI:** a pasta `.gemini/policies/` do projeto ainda não é carregada (google-gemini/gemini-cli#18186). Até isso mudar, link o arquivo no tier do usuário: `mkdir -p ~/.gemini/policies && ln -s "$PWD/.gemini/policies/project.toml" ~/.gemini/policies/<projeto>.toml`. O `settings.json` e o `.geminiignore` já cobrem parte das regras.
 - **Claude Code:** `attribution` vazio tira a coautoria dos commits e PRs (ADR-003).
+- **Push (ADR-013):** o agente envia sempre com o nome da branch explícito (`git push -u origin <N>-<slug>`). O Claude Code e o Gemini CLI casam as formas proibidas em qualquer posição do comando; o Claude Code só reconhece as flags curtas `-f*` e `-uf*`, e o Gemini, qualquer combinação com `f` ou `d`. O Codex só casa prefixos: cobre as formas comuns (`git push --force ...`, `git push origin main`, `git push -u origin HEAD`), mas `git push` e `git push origin` sem branch ficam só com confirmação. A regex do Gemini não usa `^` e aceita `"` como fim, para casar o comando puro ou o JSON dos argumentos; ainda não foi testada no próprio Gemini CLI. A barreira final para a `main` e a `develop` é a proteção de branch no GitHub.
 
 ## Skills no Windows
 
