@@ -1,45 +1,58 @@
-# AGENTS.md — <nome-do-projeto>
-
-<!--
-Este arquivo é a fonte única das regras para qualquer agente de IA (Claude Code, Codex, Gemini
-CLI, Cursor, Copilot...). Os trechos marcados com PREENCHER dependem do projeto: preencha-os
-(a skill iniciar-projeto faz isso lendo o código) e apague os comentários. O resto é o processo
-comum do template e vale como está; mude só por decisão registrada em ADR.
--->
+# AGENTS.md — Bottega
 
 ## Visão geral
 
-<!-- PREENCHER: o que o sistema faz, para quem, e com quais sistemas conversa (APIs, filas,
-bancos). Duas a cinco frases. Diga onde está o contrato das integrações (OpenAPI, schema, proto)
-e que o agente não inventa campos nem endpoints: confere no contrato. -->
+O Bottega é um SaaS de gestão comercial para pequenos varejos: produtos, estoque com custo médio, vendas no PDV, caixa, cancelamentos e relatórios, com várias empresas (tenants) no mesmo banco e isolamento por tenant e loja. Tem dois frontends: o aplicativo das lojas, usado pelas empresas clientes, e o painel da plataforma (backoffice), usado pelo dono do Bottega para cadastrar clientes, controlar planos e cobrança e ver indicadores (ADR-012). Os dois falam com uma única API NestJS, que é a única a acessar o PostgreSQL.
+
+Ainda não há código: o contrato de cada endpoint e tabela está na spec da funcionalidade (`docs/specs/`), e as decisões transversais nos ADRs 006 a 012. Não invente campos, endpoints nem status HTTP: confira na spec e no ADR-011; o que faltar vira pergunta na spec.
 
 ## Stack
 
-<!-- PREENCHER: linguagem e versão, framework, banco, bibliotecas que definem o jeito de
-escrever o código (estado, formulários, ORM, HTTP), testes, lint e formatação, gerenciador de
-pacotes e versão do runtime. Uma linha por item. -->
+Definida no ADR-006; confira as versões no `package.json` quando o código existir.
+
+- **Linguagem:** TypeScript em tudo, com `strict` ligado
+- **Runtime e pacotes:** Node 22 LTS e pnpm, num workspace (`pnpm-workspace.yaml`)
+- **Frontends** (`apps/web` e `apps/backoffice`): React com Vite (SPA), Tailwind CSS, shadcn/ui, TanStack Query (estado do servidor), TanStack Table (listagens), Axios (cliente HTTP), React Hook Form com Zod (formulários)
+- **API** (`apps/api`): NestJS, REST, com validação de entrada por `class-validator`
+- **Banco:** PostgreSQL próprio, com Row Level Security (ADR-008). Acesso pelo driver `pg` com SQL escrito à mão, sem ORM. Schema em scripts SQL numerados em `database/`, sem ferramenta de migrations
+- **Sessão:** JWT de acesso (15 min) e refresh token em cookie `httpOnly` (7 dias, com rotação); senhas com argon2id (ADR-007)
+- **Testes:** Vitest nos três apps
+- **Lint e formatação:** ESLint e Prettier
 
 ## Estrutura
 
-<!-- PREENCHER: como o código é organizado (por feature, por camada, monorepo), o que vai em
-cada pasta e as regras de dependência entre elas (quem pode importar de quem). -->
+Monorepo com workspace do pnpm:
+
+```
+apps/
+  web/          aplicativo das lojas (React)
+  backoffice/   painel da plataforma (React)
+  api/          API NestJS
+database/       scripts SQL do schema, papéis e políticas de RLS, aplicados em ordem (001-*.sql, 002-*.sql...)
+docs/           specs, ADRs, postmortems e referências dos agentes
+scripts/        scripts do processo do repositório (Node puro)
+```
+
+- **Pastas por módulo de negócio** nos três apps (ex.: `products`, `stock`, `sales`, `cash-sessions`, `reports`, `stores`, `users`; no painel, `tenants`, `plans`, `invoices`, `dashboard`). Cada módulo junta suas telas, hooks, chamadas à API e tipos (frontend), ou controller, service, repositório e DTOs (API)
+- **Dependências entre apps:** nenhum app importa código de outro. O contrato entre frontend e API é o HTTP descrito nas specs. Código compartilhado só vai para `packages/` quando dois apps precisarem dele de fato
+- **Dependências entre módulos:** um módulo usa outro pelo service exportado (API) ou pelos hooks públicos (frontend), nunca pelos arquivos internos. O que é comum a todos (cliente HTTP, layout, guards, conexão ao banco, formatação de valores) fica em `shared/` (frontend) ou `common/` (API)
+- **Plataforma isolada:** o módulo `platform` da API, com rotas `/platform`, é o único que usa o pool e o papel de banco da plataforma; os módulos das lojas nunca o importam (ADR-012)
 
 O inventário do que existe hoje, arquivo por arquivo, está em `docs/agentes/mapa-do-codigo.md`: consulte-o para achar onde cada coisa mora e atualize-o no mesmo PR que criar, mover ou remover arquivos.
 
 ## Comandos
 
-<!-- PREENCHER: os comandos do projeto. Diga qual usar para rodar os testes uma única vez (sem
-modo watch) e como rodar um arquivo só. -->
+Previstos para quando o workspace existir; confirme nos `package.json`. Para um app só, use o filtro do pnpm (ex.: `pnpm --filter api test`).
 
 | Para                       | Comando                            |
 | -------------------------- | ---------------------------------- |
-| Instalar dependências      | `<comando>`                        |
-| Rodar localmente           | `<comando>`                        |
-| Testes (execução única)    | `<comando>`                        |
-| Um arquivo de teste        | `<comando> <arquivo>`              |
-| Lint                       | `<comando>`                        |
-| Checagem de tipos          | `<comando>`                        |
-| Build                      | `<comando>`                        |
+| Instalar dependências      | `pnpm install`                     |
+| Rodar localmente           | `pnpm --filter <app> dev`          |
+| Testes (execução única)    | `pnpm -r test` (`vitest run`)      |
+| Um arquivo de teste        | `pnpm --filter <app> exec vitest run <arquivo>` |
+| Lint                       | `pnpm -r lint`                     |
+| Checagem de tipos          | `pnpm -r typecheck`                |
+| Build                      | `pnpm -r build`                    |
 | Testes dos scripts do repo | `node --test "scripts/*.test.mjs"` |
 | Configurar o clone         | `node scripts/configurar.mjs`      |
 
@@ -85,8 +98,12 @@ existem, o que mockar (a fronteira com o mundo externo, não as funções intern
 
 ## Dados sensíveis e segurança
 
-<!-- PREENCHER: que dados pessoais ou sensíveis o sistema trata (LGPD) e regras específicas
-(ex.: o que não pode ir para log, para o navegador ou para rota pública). -->
+O sistema guarda dados de empresas (CNPJ, contatos), de usuários (nome, e-mail, hash de senha) e dados comerciais dos clientes (vendas, custos, caixa), que são confidenciais entre tenants.
+
+- O tenant vem sempre da sessão, nunca do corpo ou da URL; toda tabela com `tenant_id` tem política de RLS, e a API roda cada transação com `SET LOCAL app.tenant_id` (ADR-008)
+- O painel da plataforma vê só contagens dos dados operacionais dos clientes, nunca valores de venda ou produtos (ADR-012)
+- Senhas e refresh tokens só como hash; a senha provisória aparece uma única vez na tela e nunca volta da API depois
+- Token de acesso só em memória no navegador, nunca em `localStorage`; o refresh token fica só no cookie `httpOnly`
 
 - Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria
 - Mensagem de erro mostrada a quem usa não traz detalhe técnico (stack, SQL, payload)
