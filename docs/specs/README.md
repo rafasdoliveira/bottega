@@ -16,7 +16,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-008](SPEC-008-configurar-loja-e-permissoes.md) | Configurar loja e permissões | rascunho | — |
 | [SPEC-009](SPEC-009-gerenciar-clientes-da-plataforma.md) | Gerenciar clientes da plataforma | rascunho | — |
 | [SPEC-010](SPEC-010-controlar-planos-e-cobranca-dos-clientes.md) | Controlar planos e cobrança dos clientes | rascunho | — |
-| [SPEC-011](SPEC-011-exibir-indicadores-da-plataforma.md) | Exibir indicadores da plataforma | rascunho | — |
+| [SPEC-011](SPEC-011-exibir-indicadores-da-plataforma.md) | Exibir indicadores da plataforma | aprovada | — |
 
 Nas specs, os endpoints da API (NestJS) e as tabelas do PostgreSQL são contratos propostos: ainda não existe código nem banco. As SPEC-009 a SPEC-011 são do painel da plataforma (backoffice, ADR-012), em que **cliente** é a empresa assinante (tenant). As respostas de erro seguem a convenção proposta no ADR-011: `400` dado inválido, `401` sem sessão, `403` sem permissão, `404` inexistente ou de outro tenant, `409` conflito (duplicidade ou estado já alcançado) e `422` regra de negócio recusada.
 
