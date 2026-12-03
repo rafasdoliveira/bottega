@@ -13,3 +13,10 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [003](ADR-003-commits-sem-coautoria-de-ia.md)                            | Não marcar coautoria de IA em commits, PRs e issues                      | aceita   |
 | [004](ADR-004-issue-criada-a-partir-da-spec-aprovada.md)                 | Criar a issue da implementação a partir da spec aprovada                 | aceita   |
 | [005](ADR-005-convencoes-verificadas-por-scripts-node-sem-dependencias.md) | Verificar as convenções com scripts Node sem dependências e hooks do git | aceita   |
+| [006](ADR-006-stack-react-nestjs-e-postgresql-sem-supabase.md) | Usar React com Vite, NestJS e PostgreSQL próprio, sem Supabase | aceita |
+| [007](ADR-007-sessao-com-jwt-e-refresh-token-em-cookie-httponly.md) | Manter a sessão com JWT de acesso e refresh token em cookie httpOnly | aceita |
+| [008](ADR-008-isolar-tenants-na-api-e-com-rls-do-postgresql.md) | Isolar os tenants na API e com Row Level Security do PostgreSQL | aceita |
+| [009](ADR-009-valores-e-quantidades-como-inteiros.md) | Representar dinheiro e quantidades como inteiros, com o texto formatado vindo da API | aceita |
+| [010](ADR-010-idempotencia-nas-operacoes-com-efeito-em-saldo.md) | Exigir chave de idempotência nas operações que alteram saldo ou dinheiro | aceita |
+| [011](ADR-011-convencao-de-status-http-e-mensagens-de-erro.md) | Padronizar os status HTTP e as mensagens de erro da API | aceita |
+| [012](ADR-012-painel-da-plataforma-separado-do-aplicativo-das-lojas.md) | Separar o painel da plataforma do aplicativo das lojas | aceita |
