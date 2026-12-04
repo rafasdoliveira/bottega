@@ -14,7 +14,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-006](SPEC-006-consultar-e-cancelar-vendas.md) | Consultar e cancelar vendas | aprovada | — |
 | [SPEC-007](SPEC-007-exibir-dashboard-e-relatorios.md) | Exibir dashboard e relatórios | aprovada | — |
 | [SPEC-008](SPEC-008-configurar-loja-e-permissoes.md) | Configurar loja e permissões | aprovada | — |
-| [SPEC-009](SPEC-009-gerenciar-clientes-da-plataforma.md) | Gerenciar clientes da plataforma | rascunho | — |
+| [SPEC-009](SPEC-009-gerenciar-clientes-da-plataforma.md) | Gerenciar clientes da plataforma | aprovada | — |
 | [SPEC-010](SPEC-010-controlar-planos-e-cobranca-dos-clientes.md) | Controlar planos e cobrança dos clientes | rascunho | — |
 | [SPEC-011](SPEC-011-exibir-indicadores-da-plataforma.md) | Exibir indicadores da plataforma | rascunho | — |
 
