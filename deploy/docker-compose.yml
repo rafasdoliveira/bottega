@@ -68,7 +68,7 @@ services:
       - web
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?defina no .env}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     profiles: ['tunel']
 
   # Cadastra empresa, loja e administrador de demonstração, até a SPEC-009 trazer o painel:
