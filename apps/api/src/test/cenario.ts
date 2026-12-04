@@ -1,0 +1,84 @@
+import { randomUUID } from 'node:crypto'
+
+import { hash } from '@node-rs/argon2'
+import { Client } from 'pg'
+import { inject } from 'vitest'
+
+export const SENHA_PADRAO = 'Senha@Teste1'
+
+let hashDaSenhaPadrao: Promise<string> | undefined
+
+/** Grava dados de teste como administrador do banco, que não passa pela RLS. */
+export async function comoAdmin<T>(trabalho: (client: Client) => Promise<T>) {
+  const client = new Client({ connectionString: inject('bancoAdminUrl') })
+  await client.connect()
+  try {
+    return await trabalho(client)
+  } finally {
+    await client.end()
+  }
+}
+
+export async function criarTenant(nome = 'Empresa Fictícia', status = 'active') {
+  return comoAdmin(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      'INSERT INTO tenants (name, status) VALUES ($1, $2) RETURNING id',
+      [nome, status],
+    )
+    return rows[0]!.id
+  })
+}
+
+export async function criarLoja(tenantId: string, nome = 'Loja Fictícia') {
+  return comoAdmin(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      'INSERT INTO stores (tenant_id, name) VALUES ($1, $2) RETURNING id',
+      [tenantId, nome],
+    )
+    return rows[0]!.id
+  })
+}
+
+interface NovoUsuario {
+  tenantId: string
+  papel: 'admin' | 'operator'
+  lojas?: string[]
+  status?: 'active' | 'inactive'
+}
+
+export async function criarUsuario({
+  tenantId,
+  papel,
+  lojas = [],
+  status = 'active',
+}: NovoUsuario) {
+  hashDaSenhaPadrao ??= hash(SENHA_PADRAO)
+  const passwordHash = await hashDaSenhaPadrao
+  const email = `usuario-${randomUUID()}@exemplo.test`
+  return comoAdmin(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      `INSERT INTO users (name, email, password_hash, must_change_password)
+       VALUES ('Pessoa Fictícia', $1, $2, false) RETURNING id`,
+      [email, passwordHash],
+    )
+    const id = rows[0]!.id
+    await c.query(
+      'INSERT INTO tenant_users (tenant_id, user_id, role, status) VALUES ($1, $2, $3, $4)',
+      [tenantId, id, papel, status],
+    )
+    for (const loja of lojas) {
+      await c.query('INSERT INTO store_users (tenant_id, store_id, user_id) VALUES ($1, $2, $3)', [
+        tenantId,
+        loja,
+        id,
+      ])
+    }
+    return { id, email }
+  })
+}
+
+export async function inativarVinculo(userId: string) {
+  await comoAdmin((c) =>
+    c.query(`UPDATE tenant_users SET status = 'inactive' WHERE user_id = $1`, [userId]),
+  )
+}

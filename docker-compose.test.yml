@@ -1,0 +1,17 @@
+# PostgreSQL só para os testes da API (apps/api/src/test). Credenciais fictícias e dados em memória:
+# nada aqui é segredo, e o banco some quando o container para.
+services:
+  postgres-test:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: bottega_teste
+      POSTGRES_PASSWORD: bottega_teste
+      POSTGRES_DB: postgres
+    ports:
+      - '127.0.0.1:55432:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bottega_teste']
+      interval: 2s
+      retries: 20

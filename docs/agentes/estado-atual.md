@@ -10,7 +10,9 @@ Regras deste arquivo:
 
 ## Projeto
 
-- O workspace tem só a base dos três apps (#14): a API responde `GET /health`, e o web e o backoffice exibem uma tela inicial. Nenhuma funcionalidade nem tabela existe ainda; o schema começa na SPEC-001.
-- As seções "Convenções de código" (idioma dos nomes, padrões de erro e de validação) e "Versões" do AGENTS.md ficam para preencher com a primeira funcionalidade (SPEC-001).
-- TanStack Query e Table, Axios, React Hook Form, Zod e shadcn/ui (frontends) e `pg` e `class-validator` (API) ainda não estão instalados: entram com a primeira funcionalidade que os usar (ADR-006).
-- A subida do PostgreSQL pelo `docker-compose.yml` foi validada só na sintaxe (`docker compose config`), sem o Docker rodando.
+- SPEC-001 (isolamento por cliente) implementada na API e no web, menos o CA-6, que espera as SPEC-008 e SPEC-009. Ainda não há cadastro de tenant, loja nem usuário pelas telas: os dados de teste entram direto no banco.
+- O web ainda não tem roteamento: o `App.tsx` alterna entre login, sem acesso e a tela inicial. A biblioteca de rotas entra com a primeira spec que tiver mais de uma tela.
+- shadcn/ui e TanStack Table ainda não estão instalados (frontends): entram com a primeira tela que os usar. O backoffice ainda não tem login (SPEC-009).
+- O usuário de login da API em produção é criado à mão por quem administra o banco (`database/README.md`); ainda não há roteiro de deploy.
+- Em produção, o web e a API precisam ficar na mesma origem (o Vite faz isso em desenvolvimento, com o proxy `/api`), porque o cookie de refresh é `SameSite=Strict` no caminho `/auth`.
+- A seção "Versões" do AGENTS.md ainda está para preencher.

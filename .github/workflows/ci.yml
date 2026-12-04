@@ -46,6 +46,20 @@ jobs:
   projeto:
     name: Lint, tipos, testes e build
     runs-on: ubuntu-latest
+    # Banco dos testes da API, igual ao docker-compose.test.yml (credenciais fictícias)
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bottega_teste
+          POSTGRES_PASSWORD: bottega_teste
+          POSTGRES_DB: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U bottega_teste"
+          --health-interval 2s
+          --health-retries 20
     steps:
       - name: Checkout do código
         uses: actions/checkout@v7

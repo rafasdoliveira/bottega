@@ -4,7 +4,18 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // A API fica na mesma origem do app: o cookie de refresh (SameSite=Strict, caminho /auth)
+    // chega à API sem CORS, e o caminho dele é traduzido para o prefixo /api
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        rewrite: (caminho) => caminho.replace(/^\/api/, ''),
+        cookiePathRewrite: { '/auth': '/api/auth' },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
