@@ -19,7 +19,10 @@ git archive --format=tar "$ref" | ssh "$destino" "
   ln -sfn ~/bottega/versoes/$versao ~/bottega/atual
   test -f ~/bottega/.env || { echo 'Falta ~/bottega/.env (modelo em deploy/.env.example)'; exit 1; }
   cd ~/bottega/atual
-  docker compose -f deploy/docker-compose.yml --env-file ~/bottega/.env -p bottega --profile tunel up -d --build --remove-orphans
+  # O túnel só sobe com o token preenchido; sem ele, o web fica em WEB_BIND:WEB_PORT
+  perfil=''
+  grep -q '^CLOUDFLARE_TUNNEL_TOKEN=.' ~/bottega/.env && perfil='--profile tunel'
+  docker compose -f deploy/docker-compose.yml --env-file ~/bottega/.env -p bottega \$perfil up -d --build --remove-orphans
   docker image prune -f > /dev/null
   echo $versao > ~/bottega/versao-publicada
 "
