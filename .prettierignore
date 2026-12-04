@@ -1,0 +1,12 @@
+dist/
+coverage/
+node_modules/
+pnpm-lock.yaml
+# Documentação, scripts e configuração do processo seguem o formato próprio do template (ADR-005)
+*.md
+scripts/
+.github/
+.agents/
+.claude/
+.codex/
+.gemini/

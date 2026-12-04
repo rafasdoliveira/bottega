@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+
+# Scripts de instalação liberados; os demais pacotes não rodam script nenhum (padrão do pnpm 11)
+allowBuilds:
+  '@swc/core': true

@@ -13,12 +13,17 @@
 # DENY
 # =====================================================================
 
+# Push de branch de trabalho é liberado com confirmação (ADR-013). Continuam proibidos: push
+# sem branch explícita (`git push`, `git push origin`, `HEAD`), force push (--force*, flags
+# curtas com f, refspec com +), --mirror, --all, --delete/-d, --no-verify e push na main ou
+# na develop (inclusive refs/heads/...). Sem ^ e com " como fim alternativo: a regex casa
+# tanto o comando puro quanto o JSON dos argumentos.
 [[rule]]
 toolName = "run_shell_command"
-commandPrefix = "git push"
+commandRegex = 'git\s+push(\s*($|")|\s+origin\s*($|")|.*\s(--force\S*|--mirror|--delete|--all|--no-verify|-[a-zA-Z]*[fd][a-zA-Z]*)(\s|$|")|.*\s\+\S|.*\s(\S*[:/])?(main|develop|HEAD)(\s|$|"))'
 decision = "deny"
 priority = 900
-denyMessage = "Push é proibido. Informe ao usuário o comando para ele executar manualmente."
+denyMessage = "Force push, remoção de branch e push na main ou na develop são proibidos (ADR-013)."
 
 [[rule]]
 toolName = "run_shell_command"
@@ -62,6 +67,12 @@ priority = 500
 
 [[rule]]
 toolName = "run_shell_command"
+commandPrefix = "git push"
+decision = "ask_user"
+priority = 500
+
+[[rule]]
+toolName = "run_shell_command"
 commandRegex = '^gh\s+(issue\s+(create|develop|comment|edit|close)|pr\s+(create|edit|comment|merge|close)|(label|release|repo|workflow)\s+(create|edit|run|delete))\b'
 decision = "ask_user"
 priority = 500
@@ -69,6 +80,13 @@ priority = 500
 [[rule]]
 toolName = ["write_file", "replace"]
 argsPattern = '"[^"]*(\.github|\.githooks|\.codex|\.gemini)/[^"]*"'
+decision = "ask_user"
+priority = 500
+
+# Instalar, remover ou atualizar pacotes muda o lockfile e roda código de terceiros
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^pnpm\s+((--filter\s+\S+\s+)?(add|remove)|install|update|dlx)\b'
 decision = "ask_user"
 priority = 500
 
@@ -82,5 +100,9 @@ commandRegex = '^(git\s+(status|diff|log|show)|gh\s+(issue|pr)\s+(list|view)|gh\
 decision = "allow"
 priority = 100
 
-# PREENCHER: libere aqui os comandos de verificação do projeto (lint, testes, build) e peça
-# confirmação (ask_user) para os que instalam pacotes, igual ao .claude/settings.json.
+# Verificação do projeto (AGENTS.md, "Comandos")
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^pnpm\s+((-r|--filter\s+\S+)\s+(lint|typecheck|test|build)|--filter\s+\S+\s+exec\s+vitest\s+run|format:check)(\s|$)'
+decision = "allow"
+priority = 100

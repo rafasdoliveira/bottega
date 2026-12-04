@@ -70,7 +70,7 @@ Durante a implementação:
    - **Situação:** "implementada" (ou mantenha "aprovada" se ficou critério pendente), também em `docs/specs/README.md`;
    - acrescente ao final a seção `## Implementação`, com a branch e a tabela `Critério | Teste | Situação` (✅ passou, ⏸ bloqueado por pergunta, 👁 verificação manual), mais notas da verificação manual.
 4. Atualize `docs/agentes/estado-atual.md` e `docs/agentes/mapa-do-codigo.md` no que a entrega mudou, de forma curta, apontando para a spec em vez de repetir os critérios.
-5. Não faça commit sem pedido nem push.
+5. Não faça commit sem pedido. O push da branch e o PR seguem o passo 6 do "Fluxo de trabalho", com confirmação do usuário (ADR-013); nunca force push nem push na `main` ou na `develop`.
 
 ## Relatório final
 
@@ -87,4 +87,4 @@ Durante a implementação:
 **Issue e branch:** #<N>, <N>-<slug>
 ```
 
-Depois, entregue os comandos do passo 6 do "Fluxo de trabalho" do `AGENTS.md` (push e `gh pr create`), com o título `<tipo>(#<N>): <título da spec>` e o corpo no modelo do PR, contendo "Implementa SPEC-NNN: CA-1, CA-2, ..." e `Closes #<N>`.
+Depois, siga o passo 6 do "Fluxo de trabalho" do `AGENTS.md`: envie a branch (`git push -u origin <N>-<slug>`) e abra o PR (`gh pr create`), com confirmação do usuário, o título `<tipo>(#<N>): <título da spec>` e o corpo no modelo do PR, contendo "Implementa SPEC-NNN: CA-1, CA-2, ..." e `Closes #<N>`.
