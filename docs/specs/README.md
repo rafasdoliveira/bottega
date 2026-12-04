@@ -11,7 +11,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-003](SPEC-003-controlar-estoque-e-custo-medio.md) | Controlar estoque e custo médio | aprovada | — |
 | [SPEC-004](SPEC-004-realizar-vendas-no-pdv.md) | Realizar vendas no PDV | aprovada | — |
 | [SPEC-005](SPEC-005-controlar-abertura-e-fechamento-de-caixa.md) | Controlar abertura e fechamento de caixa | aprovada | — |
-| [SPEC-006](SPEC-006-consultar-e-cancelar-vendas.md) | Consultar e cancelar vendas | rascunho | — |
+| [SPEC-006](SPEC-006-consultar-e-cancelar-vendas.md) | Consultar e cancelar vendas | aprovada | — |
 | [SPEC-007](SPEC-007-exibir-dashboard-e-relatorios.md) | Exibir dashboard e relatórios | rascunho | — |
 | [SPEC-008](SPEC-008-configurar-loja-e-permissoes.md) | Configurar loja e permissões | rascunho | — |
 | [SPEC-009](SPEC-009-gerenciar-clientes-da-plataforma.md) | Gerenciar clientes da plataforma | rascunho | — |
