@@ -39,6 +39,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.prettierignore`           | O que o Prettier não formata (docs, scripts e configuração do processo)          |
 | `docker-compose.yml`        | PostgreSQL 17 local; na primeira subida roda `database/local/iniciar-banco.sh`    |
 | `docker-compose.test.yml`   | PostgreSQL dos testes da API (porta 55432, em memória, credenciais fictícias)     |
+| `.dockerignore`             | O que fica fora do contexto das imagens (dependências, builds, `.env`)            |
+| `deploy/`                   | Homologação: `docker-compose.yml`, nginx do web, `aplicar-scripts.sh` (scripts novos do banco), `publicar.sh` e o roteiro no `README.md` |
 | `database/`                 | Scripts SQL numerados do schema, papéis e RLS; regras no `README.md` da pasta    |
 | `database/001-tenants-usuarios-e-sessoes.sql` | Tenants, lojas, usuários, vínculos e refresh tokens, com RLS e funções de login (SPEC-001) |
 | `database/002-lojas-configuracoes-e-usuarios.sql` | Dados da loja, `store_settings` e permissões de cadastro de lojas e usuários (SPEC-008) |
@@ -62,7 +64,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/auth/`                 | `/auth/login`, `refresh`, `logout`, `me` (SPEC-001, ADR-007) e `change-password` (SPEC-008) |
 | `src/stores/`               | `GET /stores/:id` (SPEC-001); criar e alterar loja e configurações (SPEC-008)     |
 | `src/users/`                | Usuários do tenant: listar, cadastrar, alterar e gerar senha provisória (SPEC-008) |
+| `src/cli/`                  | `criar-empresa`: cadastra empresa, loja e administrador de demonstração          |
 | `src/test/`                 | Banco dos testes (`banco.global-setup.ts`), `criarApp` e os dados de teste         |
+| `Dockerfile`                | Imagem da API (contexto: raiz do repositório)                                    |
 | `nest-cli.json`             | Configuração do `nest build` e do `nest start`                                   |
 | `tsconfig.build.json`       | TypeScript do build, sem os arquivos de teste                                    |
 | `vitest.config.mts`         | Vitest com SWC, para os decorators do NestJS                                     |
@@ -88,6 +92,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/shared/layout/menu.ts` | Módulos do menu por papel (SPEC-008)                                              |
 | `src/stores/`               | Telas de dados e configurações da loja e de nova loja (SPEC-008)                  |
 | `src/users/`                | Tela de usuários, com a senha provisória exibida uma vez (SPEC-008)               |
+| `Dockerfile`                | Imagem do web: build do Vite servido pelo nginx (contexto: raiz do repositório)   |
 | `src/test/renderizar.tsx`   | `renderizarComConsultas`: renderiza com o `QueryClient` dos testes               |
 | `src/test/http-falso.ts`    | `simularApi`: respostas fixas da API nos testes                                  |
 | `src/vite-env.d.ts`         | Tipos do Vite e da variável `VITE_API_URL`                                      |

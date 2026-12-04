@@ -1,0 +1,87 @@
+# Homologação no servidor: banco, API, web (nginx) e o túnel da Cloudflare. Só o web recebe
+# tráfego de fora, pelo túnel; banco e API ficam na rede interna do Docker. Variáveis em .env
+# (modelo em deploy/.env.example). Roteiro em deploy/README.md.
+name: bottega
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
+      POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      retries: 20
+
+  banco-atualizado:
+    image: postgres:17
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      API_DB_USER: ${API_DB_USER:?defina no .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?defina no .env}
+    volumes:
+      - ../database:/bottega/database:ro
+      - ./aplicar-scripts.sh:/bottega/aplicar-scripts.sh:ro
+    entrypoint: ['sh', '/bottega/aplicar-scripts.sh']
+
+  api:
+    image: bottega-api:local
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      banco-atualizado:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://${API_DB_USER}:${API_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET:?defina no .env}
+      API_PORT: 3000
+
+  web:
+    image: bottega-web:local
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      # Para conferir na própria máquina ou pela Tailscale; o acesso público é pelo túnel
+      - '${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80'
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on:
+      - web
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?defina no .env}
+    profiles: ['tunel']
+
+  # Cadastra empresa, loja e administrador de demonstração, até a SPEC-009 trazer o painel:
+  # docker compose run --rm criar-empresa --empresa "..." --loja "..." --nome "..." --email "..."
+  criar-empresa:
+    image: bottega-api:local
+    depends_on:
+      banco-atualizado:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_ADMIN_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    entrypoint: ['node', 'dist/cli/criar-empresa.js']
+    profiles: ['ferramentas']
+
+volumes:
+  postgres-data:

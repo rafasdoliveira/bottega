@@ -56,6 +56,7 @@ Rodam na raiz. Para um app só (`api`, `web` ou `backoffice`), use o filtro do p
 | Formatação                 | `pnpm format:check` (corrige com `pnpm format`) |
 | Testes dos scripts do repo | `node --test "scripts/*.test.mjs"` |
 | Configurar o clone         | `node scripts/configurar.mjs`      |
+| Publicar na homologação    | `deploy/publicar.sh rafael@servidor-mint` (ver `deploy/README.md`) |
 
 `node scripts/configurar.mjs` roda uma vez por clone: liga os hooks de `.githooks/` e cria o link `.claude/skills` (ver "Agentes de IA"). Os scripts de `scripts/` são Node puro (22+), sem dependências, para funcionar em qualquer stack.
 

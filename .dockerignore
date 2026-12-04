@@ -1,0 +1,11 @@
+# O contexto das imagens é a raiz do repositório: só o código e o lockfile entram
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+deploy/.env
+logs
+*.log
