@@ -78,9 +78,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `index.html`                | Página que carrega o `src/main.tsx`                                              |
 | `src/main.tsx`              | Monta o React no `#root`                                                         |
 | `src/App.tsx`               | Tela inicial; no web, alterna entre login, troca de senha, sem acesso e a área de trabalho com o menu |
-| `src/index.css`             | Entrada do Tailwind                                                              |
-| `src/test/setup.ts`         | Matchers do `jest-dom` para os testes                                            |
-| `vite.config.ts`            | Vite, Tailwind e Vitest (jsdom); porta 5173 no web e 5174 no backoffice; no web, o proxy `/api` para a API local |
+| `src/index.css`             | Entrada do Tailwind; no web, também o tema do shadcn/ui (variáveis de cor e fonte Inter) |
+| `src/test/setup.ts`         | Matchers do `jest-dom`; no web, também `matchMedia` e `ResizeObserver`, que o jsdom não tem |
+| `vite.config.ts`            | Vite, Tailwind e Vitest (jsdom); porta 5173 no web e 5174 no backoffice; no web, o alias `@/` (`src/`), o proxy `/api` para a API local e a divisão das bibliotecas em pacotes próprios |
 
 ### Só no `apps/web`
 
@@ -88,8 +88,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | --------------------------- | -------------------------------------------------------------------------------- |
 | `src/shared/api/client.ts`  | Axios com o token em memória, `X-Store-Id` e renovação no `401` (ADR-007)          |
 | `src/auth/`                 | Telas de login e de troca de senha e chamadas de `/auth` (SPEC-001, SPEC-008)      |
-| `src/shared/formularios/`   | `Campo` e `aplicarErrosDoServidor` (erros por campo do ADR-011 no formulário)     |
-| `src/shared/layout/menu.ts` | Módulos do menu por papel (SPEC-008)                                              |
+| `components.json`           | Configuração do shadcn/ui (preset Vega); os aliases apontam para `src/shared`     |
+| `src/shared/ui/`            | Componentes do shadcn/ui, gerados pelo CLI (`pnpm --filter web exec shadcn add <nome>`); não edite à mão sem motivo |
+| `src/shared/lib/utils.ts`   | `cn`, que junta as classes do Tailwind                                           |
+| `src/shared/hooks/`         | `useIsMobile`, usado pela barra lateral                                          |
+| `src/shared/formularios/`   | `Campo` (rótulo, controle e erro com o `Field` do shadcn), `Aviso` e `aplicarErrosDoServidor` (erros por campo do ADR-011) |
+| `src/shared/layout/`        | `BarraLateral` (bloco `sidebar-03`) e `menu.ts`, os módulos em grupos por papel (SPEC-008) |
 | `src/stores/`               | Telas de dados e configurações da loja e de nova loja (SPEC-008)                  |
 | `src/users/`                | Tela de usuários, com a senha provisória exibida uma vez (SPEC-008)               |
 | `Dockerfile`                | Imagem do web: build do Vite servido pelo nginx (contexto: raiz do repositório)   |

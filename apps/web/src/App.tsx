@@ -1,16 +1,33 @@
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { LogOutIcon, StoreIcon } from 'lucide-react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 
-import { buscarPerfil, MENSAGEM_TROCAR_SENHA, type Perfil, sair } from './auth/api'
-import { LoginPage } from './auth/LoginPage'
-import { TrocarSenhaPage } from './auth/TrocarSenhaPage'
 import {
   mensagemDoErro,
   quandoPerderSessao,
   selecionarLoja,
   statusDoErro,
-} from './shared/api/client'
-import { type Modulo, modulosDoPapel } from './shared/layout/menu'
+} from '@/shared/api/client'
+import { Aviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
+import { BarraLateral } from '@/shared/layout/BarraLateral'
+import { gruposDoPapel, type Modulo } from '@/shared/layout/menu'
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/shared/ui/breadcrumb'
+import { Button } from '@/shared/ui/button'
+import { NativeSelect, NativeSelectOption } from '@/shared/ui/native-select'
+import { Separator } from '@/shared/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/shared/ui/sidebar'
+import { TooltipProvider } from '@/shared/ui/tooltip'
+
+import { buscarPerfil, MENSAGEM_TROCAR_SENHA, type Perfil, sair } from './auth/api'
+import { LoginPage } from './auth/LoginPage'
+import { TrocarSenhaPage } from './auth/TrocarSenhaPage'
 import { ConfiguracaoDaLojaPage } from './stores/ConfiguracaoDaLojaPage'
 import { NovaLoja } from './stores/NovaLoja'
 import { UsuariosPage } from './users/UsuariosPage'
@@ -19,27 +36,30 @@ const CHAVE_PERFIL = ['auth', 'me']
 
 function AreaDeTrabalho({
   perfil,
-  storeId,
+  loja,
   aoSair,
   seletorDeLoja,
 }: {
   perfil: Perfil
-  storeId: string | undefined
+  loja: { id: string; name: string } | undefined
   aoSair: () => void
-  seletorDeLoja: React.ReactNode
+  seletorDeLoja: ReactNode
 }) {
-  const modulos = modulosDoPapel(perfil.role)
-  const [modulo, setModulo] = useState<Modulo>(modulos[0]!.id)
-  const atual = modulos.find((item) => item.id === modulo) ?? modulos[0]!
+  const storeId = loja?.id
+  const grupos = gruposDoPapel(perfil.role)
+  const [modulo, setModulo] = useState<Modulo>(grupos[0]!.itens[0]!.id)
+  const grupoAtual =
+    grupos.find((grupo) => grupo.itens.some((item) => item.id === modulo)) ?? grupos[0]!
+  const atual = grupoAtual.itens.find((item) => item.id === modulo) ?? grupoAtual.itens[0]!
 
-  let conteudo: React.ReactNode = (
-    <p className="text-slate-600">{atual.nome}: nada por aqui ainda.</p>
+  let conteudo: ReactNode = (
+    <p className="text-muted-foreground">{atual.nome}: nada por aqui ainda.</p>
   )
   if (atual.id === 'configuracoes' && storeId) {
     conteudo = (
       <div className="flex flex-col gap-6">
         <ConfiguracaoDaLojaPage key={storeId} storeId={storeId} />
-        <div className="max-w-md">
+        <div className="max-w-xl">
           <NovaLoja />
         </div>
       </div>
@@ -48,41 +68,52 @@ function AreaDeTrabalho({
   if (atual.id === 'usuarios') conteudo = <UsuariosPage lojas={perfil.stores} />
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4">
-        <h1 className="text-2xl font-semibold">{perfil.tenant.name}</h1>
-        <div className="flex items-center gap-4">
-          {seletorDeLoja}
-          <button type="button" className="text-sm underline" onClick={aoSair}>
-            Sair
-          </button>
+    <SidebarProvider>
+      <BarraLateral
+        empresa={perfil.tenant.name}
+        grupos={grupos}
+        atual={atual.id}
+        aoEscolher={setModulo}
+        rodape={
+          <div className="flex flex-col gap-3 p-2">
+            {seletorDeLoja}
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="truncate">{perfil.user.name}</span>
+              <Button type="button" size="sm" variant="ghost" onClick={aoSair}>
+                <LogOutIcon />
+                Sair
+              </Button>
+            </div>
+          </div>
+        }
+      />
+      <SidebarInset>
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem className="hidden md:block">{grupoAtual.nome}</BreadcrumbItem>
+              <BreadcrumbSeparator className="hidden md:block" />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{atual.nome}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          {/* A loja decide os dados da tela (X-Store-Id): fica à vista mesmo com o menu fechado */}
+          {loja && (
+            <span className="ml-auto flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+              <StoreIcon className="size-4" />
+              {loja.name}
+            </span>
+          )}
+        </header>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+          <h1 className="text-2xl font-semibold">{atual.nome}</h1>
+          {conteudo}
         </div>
-      </header>
-      <div className="flex flex-col md:flex-row">
-        <nav
-          aria-label="Módulos"
-          className="border-b border-slate-200 bg-white p-4 md:min-h-screen md:w-52 md:border-r md:border-b-0"
-        >
-          <ul className="flex flex-wrap gap-2 md:flex-col">
-            {modulos.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-current={item.id === atual.id ? 'page' : undefined}
-                  onClick={() => setModulo(item.id)}
-                  className={`w-full rounded px-3 py-2 text-left text-sm ${
-                    item.id === atual.id ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'
-                  }`}
-                >
-                  {item.nome}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <main className="flex-1 p-6">{conteudo}</main>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
 
@@ -140,45 +171,43 @@ function Sessao() {
     return <TrocarSenhaPage aoTrocar={aoTrocarSenha} aoSair={voltarAoLogin} />
   }
 
-  if (perfil.isPending) return <p className="p-6 text-slate-600">Carregando…</p>
+  if (perfil.isPending) return <p className="p-6 text-muted-foreground">Carregando…</p>
 
   if (perfil.isError) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
-        <p role="alert" className="rounded bg-red-50 p-4 text-red-700">
-          {mensagemDoErro(perfil.error)}
-        </p>
-        <button type="button" className="text-sm text-slate-700 underline" onClick={voltarAoLogin}>
+      <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-muted p-6">
+        <div className="w-full max-w-sm">
+          <Aviso texto={mensagemDoErro(perfil.error)} tipo="erro" />
+        </div>
+        <Button type="button" variant="ghost" onClick={voltarAoLogin}>
           Sair
-        </button>
+        </Button>
       </main>
     )
   }
 
   const seletorDeLoja =
     lojas.length > 1 ? (
-      <label className="flex items-center gap-2 text-sm">
-        Loja
-        <select
+      <Campo rotulo="Loja">
+        <NativeSelect
+          size="sm"
+          className="w-full"
           value={lojaAtual?.id}
           onChange={(evento) => setLojaId(evento.target.value)}
-          className="rounded border border-slate-300 px-2 py-1"
         >
           {lojas.map((loja) => (
-            <option key={loja.id} value={loja.id}>
+            <NativeSelectOption key={loja.id} value={loja.id}>
               {loja.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </label>
-    ) : (
-      <span className="text-sm">{lojaAtual?.name}</span>
-    )
+        </NativeSelect>
+      </Campo>
+    ) : null
 
   return (
     <AreaDeTrabalho
       perfil={perfil.data}
-      storeId={lojaAtual?.id}
+      loja={lojaAtual}
       aoSair={voltarAoLogin}
       seletorDeLoja={seletorDeLoja}
     />
@@ -189,7 +218,9 @@ export function App() {
   const [queryClient] = useState(() => new QueryClient())
   return (
     <QueryClientProvider client={queryClient}>
-      <Sessao />
+      <TooltipProvider>
+        <Sessao />
+      </TooltipProvider>
     </QueryClientProvider>
   )
 }

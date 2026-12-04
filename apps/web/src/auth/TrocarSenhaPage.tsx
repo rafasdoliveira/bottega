@@ -3,9 +3,15 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { mensagemDoErro } from '../shared/api/client'
-import { Campo, classeDoBotao, classeDoInput } from '../shared/formularios/Campo'
-import { aplicarErrosDoServidor } from '../shared/formularios/erros-do-servidor'
+import { mensagemDoErro } from '@/shared/api/client'
+import { Aviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
+import { aplicarErrosDoServidor } from '@/shared/formularios/erros-do-servidor'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
+import { Field, FieldGroup } from '@/shared/ui/field'
+import { Input } from '@/shared/ui/input'
+
 import { trocarSenha } from './api'
 
 export const MENSAGEM_POLITICA_DE_SENHA =
@@ -53,41 +59,40 @@ export function TrocarSenhaPage({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <form
-        noValidate
-        onSubmit={handleSubmit(enviar)}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-      >
-        <h1 className="text-xl font-semibold text-slate-900">Troque a senha provisória</h1>
-        {erro && (
-          <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-            {erro}
-          </p>
-        )}
-        <Campo rotulo="Senha atual" erro={errors.currentPassword?.message}>
-          <input
-            type="password"
-            autoComplete="current-password"
-            className={classeDoInput}
-            {...register('currentPassword')}
-          />
-        </Campo>
-        <Campo rotulo="Nova senha" erro={errors.newPassword?.message}>
-          <input
-            type="password"
-            autoComplete="new-password"
-            className={classeDoInput}
-            {...register('newPassword')}
-          />
-        </Campo>
-        <button type="submit" disabled={isSubmitting} className={classeDoBotao}>
-          Trocar senha
-        </button>
-        <button type="button" className="text-sm text-slate-700 underline" onClick={aoSair}>
-          Sair
-        </button>
-      </form>
+    <main className="flex min-h-svh items-center justify-center bg-muted p-6">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>
+            <h1>Troque a senha provisória</h1>
+          </CardTitle>
+          <CardDescription>Escolha uma senha só sua para continuar.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form noValidate onSubmit={handleSubmit(enviar)}>
+            <FieldGroup>
+              {erro && <Aviso texto={erro} tipo="erro" />}
+              <Campo rotulo="Senha atual" erro={errors.currentPassword?.message}>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  {...register('currentPassword')}
+                />
+              </Campo>
+              <Campo rotulo="Nova senha" erro={errors.newPassword?.message}>
+                <Input type="password" autoComplete="new-password" {...register('newPassword')} />
+              </Campo>
+              <Field>
+                <Button type="submit" disabled={isSubmitting}>
+                  Trocar senha
+                </Button>
+                <Button type="button" variant="ghost" onClick={aoSair}>
+                  Sair
+                </Button>
+              </Field>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   )
 }

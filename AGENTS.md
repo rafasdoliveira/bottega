@@ -67,7 +67,8 @@ Rodam na raiz. Para um app só (`api`, `web` ou `backoffice`), use o filtro do p
 - **API, banco:** o SQL fica no repositório do módulo (`*.repository.ts`), que usa `Database.transacao()` (a transação da requisição) ou recebe o `PoolClient`. Nada de `pool.query` direto fora de `common/database`, nem de filtrar tenant à mão no lugar da RLS: o filtro da API é a primeira barreira, a RLS a segunda (ADR-008)
 - **API, erros:** exceções do NestJS com a mensagem da spec, em pt-BR (`new ForbiddenException('Você não tem acesso a esta empresa')`); o `FiltroDeErros` monta o corpo do ADR-011. Validação de entrada por DTO com `class-validator`, com a mensagem de cada campo
 - **Frontends, HTTP:** toda chamada passa pelo `http` de `shared/api/client.ts`, que guarda o token só em memória, envia o `X-Store-Id` e renova a sessão no `401`. Componente não chama o Axios direto: usa as funções do `api.ts` do módulo. A mensagem de erro exibida é a da API (`mensagemDoErro`), sem reescrever
-- **Frontends, formulários:** React Hook Form com esquema do Zod; as mensagens dos campos seguem as da API
+- **Frontends, formulários:** React Hook Form com esquema do Zod; as mensagens dos campos seguem as da API. Cada campo usa o `Campo` de `shared/formularios` sobre os componentes do shadcn/ui
+- **Frontends, interface:** componentes do shadcn/ui em `src/shared/ui`, adicionados pelo CLI (`pnpm --filter web exec shadcn add <nome>`), importados por `@/shared/ui/...`; nada de HTML com classes feitas à mão quando existir o componente
 
 Valem para qualquer stack:
 

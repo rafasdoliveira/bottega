@@ -3,8 +3,16 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { mensagemDoErro } from '../shared/api/client'
+import { mensagemDoErro } from '@/shared/api/client'
+import { Aviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent } from '@/shared/ui/card'
+import { Field, FieldGroup } from '@/shared/ui/field'
+import { Input } from '@/shared/ui/input'
+
 import { entrar } from './api'
+import vitrine from './vitrine.svg'
 
 const esquema = z.object({
   email: z.email('Informe um e-mail válido'),
@@ -13,6 +21,7 @@ const esquema = z.object({
 
 type Credenciais = z.infer<typeof esquema>
 
+// Bloco login-04 do shadcn/ui
 export function LoginPage({
   aoEntrar,
 }: {
@@ -35,46 +44,40 @@ export function LoginPage({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <form
-        noValidate
-        onSubmit={handleSubmit(enviar)}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-      >
-        <h1 className="text-2xl font-semibold text-slate-900">Bottega</h1>
-        {erro && (
-          <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-            {erro}
-          </p>
-        )}
-        <label className="flex flex-col gap-1 text-sm text-slate-700">
-          E-mail
-          <input
-            type="email"
-            autoComplete="username"
-            className="rounded border border-slate-300 px-3 py-2"
-            {...register('email')}
-          />
-          {errors.email && <span className="text-red-700">{errors.email.message}</span>}
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-slate-700">
-          Senha
-          <input
-            type="password"
-            autoComplete="current-password"
-            className="rounded border border-slate-300 px-3 py-2"
-            {...register('password')}
-          />
-          {errors.password && <span className="text-red-700">{errors.password.message}</span>}
-        </label>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60"
-        >
-          Entrar
-        </button>
-      </form>
+    <main className="flex min-h-svh flex-col items-center justify-center bg-muted p-6 md:p-10">
+      <div className="w-full max-w-sm md:max-w-4xl">
+        <Card className="overflow-hidden p-0">
+          <CardContent className="grid p-0 md:grid-cols-2">
+            <form noValidate onSubmit={handleSubmit(enviar)} className="p-6 md:p-8">
+              <FieldGroup>
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <h1 className="text-2xl font-bold">Bottega</h1>
+                  <p className="text-balance text-muted-foreground">Entre na sua conta</p>
+                </div>
+                {erro && <Aviso texto={erro} tipo="erro" />}
+                <Campo rotulo="E-mail" erro={errors.email?.message}>
+                  <Input type="email" autoComplete="username" {...register('email')} />
+                </Campo>
+                <Campo rotulo="Senha" erro={errors.password?.message}>
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    {...register('password')}
+                  />
+                </Campo>
+                <Field>
+                  <Button type="submit" disabled={isSubmitting}>
+                    Entrar
+                  </Button>
+                </Field>
+              </FieldGroup>
+            </form>
+            <div className="relative hidden bg-muted md:block">
+              <img src={vitrine} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </main>
   )
 }
