@@ -6,7 +6,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 
 | Spec | Título | Situação | Issue |
 | ---- | ------ | -------- | ----- |
-| [SPEC-001](SPEC-001-isolar-os-dados-por-cliente.md) | Isolar os dados por cliente | rascunho | — |
+| [SPEC-001](SPEC-001-isolar-os-dados-por-cliente.md) | Isolar os dados por cliente | aprovada | — |
 | [SPEC-002](SPEC-002-gerenciar-produtos-e-categorias.md) | Gerenciar produtos e categorias | aprovada | — |
 | [SPEC-003](SPEC-003-controlar-estoque-e-custo-medio.md) | Controlar estoque e custo médio | rascunho | — |
 | [SPEC-004](SPEC-004-realizar-vendas-no-pdv.md) | Realizar vendas no PDV | rascunho | — |
