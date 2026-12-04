@@ -4,11 +4,11 @@
 
 O Bottega é um SaaS de gestão comercial para pequenos varejos: produtos, estoque com custo médio, vendas no PDV, caixa, cancelamentos e relatórios, com várias empresas (tenants) no mesmo banco e isolamento por tenant e loja. Tem dois frontends: o aplicativo das lojas, usado pelas empresas clientes, e o painel da plataforma (backoffice), usado pelo dono do Bottega para cadastrar clientes, controlar planos e cobrança e ver indicadores (ADR-012). Os dois falam com uma única API NestJS, que é a única a acessar o PostgreSQL.
 
-Ainda não há código: o contrato de cada endpoint e tabela está na spec da funcionalidade (`docs/specs/`), e as decisões transversais nos ADRs 006 a 012. Não invente campos, endpoints nem status HTTP: confira na spec e no ADR-011; o que faltar vira pergunta na spec.
+O workspace tem só a base dos três apps (#14); as funcionalidades entram spec por spec. O contrato de cada endpoint e tabela está na spec da funcionalidade (`docs/specs/`), e as decisões transversais nos ADRs a partir do 006. Não invente campos, endpoints nem status HTTP: confira na spec e no ADR-011; o que faltar vira pergunta na spec.
 
 ## Stack
 
-Definida no ADR-006; confira as versões no `package.json` quando o código existir.
+Definida no ADR-006; as versões estão nos `package.json`. O TypeScript fica na 6.0 enquanto o typescript-eslint e o `@nestjs/cli` não aceitarem a 7.
 
 - **Linguagem:** TypeScript em tudo, com `strict` ligado
 - **Runtime e pacotes:** Node 22 LTS e pnpm, num workspace (`pnpm-workspace.yaml`)
@@ -42,17 +42,18 @@ O inventário do que existe hoje, arquivo por arquivo, está em `docs/agentes/ma
 
 ## Comandos
 
-Previstos para quando o workspace existir; confirme nos `package.json`. Para um app só, use o filtro do pnpm (ex.: `pnpm --filter api test`).
+Rodam na raiz. Para um app só (`api`, `web` ou `backoffice`), use o filtro do pnpm (ex.: `pnpm --filter api test`). O banco local sobe com `docker compose up -d`, depois de copiar o `.env.example` para `.env` (ver `database/README.md`).
 
 | Para                       | Comando                            |
 | -------------------------- | ---------------------------------- |
 | Instalar dependências      | `pnpm install`                     |
-| Rodar localmente           | `pnpm --filter <app> dev`          |
+| Rodar localmente           | `pnpm --filter <app> dev` (API na porta 3000, web na 5173, backoffice na 5174) |
 | Testes (execução única)    | `pnpm -r test` (`vitest run`)      |
 | Um arquivo de teste        | `pnpm --filter <app> exec vitest run <arquivo>` |
 | Lint                       | `pnpm -r lint`                     |
 | Checagem de tipos          | `pnpm -r typecheck`                |
 | Build                      | `pnpm -r build`                    |
+| Formatação                 | `pnpm format:check` (corrige com `pnpm format`) |
 | Testes dos scripts do repo | `node --test "scripts/*.test.mjs"` |
 | Configurar o clone         | `node scripts/configurar.mjs`      |
 
@@ -80,8 +81,10 @@ Valem para qualquer stack:
 
 ## Testes
 
-<!-- PREENCHER: framework, onde ficam os arquivos de teste, helpers e fábricas de dados que já
-existem, o que mockar (a fronteira com o mundo externo, não as funções internas). -->
+- **Framework:** Vitest nos três apps. O teste fica ao lado do arquivo testado, com o sufixo `.test.ts` ou `.test.tsx`
+- **API:** `@nestjs/testing` monta o módulo e o `supertest` faz a requisição HTTP (ex.: `apps/api/src/common/health/health.controller.test.ts`). O Vitest da API usa o SWC (`unplugin-swc`) para emitir os metadados dos decorators
+- **Frontends:** Testing Library com jsdom; os matchers do `jest-dom` são carregados em `src/test/setup.ts`
+- **Mocks:** só na fronteira com o mundo externo (HTTP, banco, relógio), nunca nas funções internas
 
 - Comportamento novo ganha teste novo; bug corrigido ganha um teste que o reproduz, escrito antes da correção e visto falhando
 - Teste na camada mais baixa que prova o comportamento: regra de cálculo na função, chamada externa no cliente/service, o que a pessoa vê na tela
@@ -120,10 +123,9 @@ As regras deste arquivo valem para qualquer agente. O `CLAUDE.md` e o `GEMINI.md
 - **Tamanho:** este arquivo fica abaixo de 48 KB (o Codex lê no máximo 64 KiB com o `project_doc_max_bytes` do `.codex/config.toml` e corta o resto). Inventário, pendências e detalhes de um assunto vão para `docs/agentes/`, com uma linha em "Referências" dizendo quando ler
 - **Sem coautoria de IA:** commits, PRs, issues e comentários não levam `Co-Authored-By`, "Generated with ...", "🤖" nem outra marca de agente (ADR-003). O hook `commit-msg` recusa o commit com essas marcas
 
-As três configurações bloqueiam a leitura de `.env` (exceto `.env.example`), chaves privadas e `logs/`; proíbem `git push`, `git push --force`, `git reset --hard` e remoção recursiva; pedem confirmação para `git commit`, para os comandos do `gh` que criam ou alteram algo no GitHub e para a edição de `.github/` e `.githooks/`; e liberam as consultas (`git status`, `git diff`, `git log`, `gh issue list` e `view`, `gh pr list`, `view`, `diff` e `checks`) e os testes dos scripts.
+As três configurações bloqueiam a leitura de `.env` (exceto `.env.example`), chaves privadas e `logs/`; proíbem `git push` sem argumentos, force push, push na `main` e na `develop`, `git reset --hard` e remoção recursiva; pedem confirmação para `git commit`, para o push de uma branch de trabalho (ADR-013), para os comandos do `gh` que criam ou alteram algo no GitHub e para a edição de `.github/` e `.githooks/`; e liberam as consultas (`git status`, `git diff`, `git log`, `gh issue list` e `view`, `gh pr list`, `view`, `diff` e `checks`) e os testes dos scripts.
 
-<!-- PREENCHER: ao definir os comandos do projeto, libere nas três ferramentas os de
-verificação (lint, testes, build) e peça confirmação para os que instalam pacotes. -->
+Dos comandos do pnpm, as três liberam os de verificação (`lint`, `typecheck`, `test`, `build`, com `-r` ou `--filter`, e `format:check`) e pedem confirmação para os que instalam ou alteram pacotes (`install`, `add`, `remove`, `update`, `dlx`).
 
 ## Specs e decisões
 
@@ -170,10 +172,7 @@ O hook `pre-push` recusa a branch fora do padrão `<N>-<slug>` (aceita também `
 
 ### 4. Verificação (antes de concluir)
 
-<!-- PREENCHER: os comandos de verificação, na ordem, e as metas de qualidade (cobertura
-mínima, quality gate, alertas que já ocorreram no projeto e devem ser evitados de antemão). -->
-
-Rode lint, checagem de tipos e a suíte de testes inteira (ver "Comandos"), e `node --test "scripts/*.test.mjs"` se mexeu em `scripts/`:
+Rode, na raiz e nesta ordem, `pnpm format:check`, `pnpm -r lint`, `pnpm -r typecheck`, `pnpm -r test` e `pnpm -r build` (os mesmos passos do job "Lint, tipos, testes e build" do CI), e `node --test "scripts/*.test.mjs"` se mexeu em `scripts/`. Ainda não há meta de cobertura:
 
 - Erros e avisos são corrigidos no mesmo PR; não deixe para depois nem silencie sem justificar
 - Não declare a tarefa concluída com algum deles falhando; falha que já existia antes da sua mudança é relatada, não escondida
@@ -189,7 +188,7 @@ Rode lint, checagem de tipos e a suíte de testes inteira (ver "Comandos"), e `n
 
 ### 6. Pull request (ao finalizar)
 
-Agentes não fazem push (bloqueado nas três configurações): ao terminar, informam ao usuário os comandos para enviar a branch e abrir o PR, com o corpo no modelo `.github/pull_request_template.md`:
+Ao terminar, o agente envia a branch e abre o PR, com confirmação do usuário a cada comando (ADR-013) e o corpo no modelo `.github/pull_request_template.md`. Force push e push na `main` e na `develop` continuam bloqueados: a `develop` e a `main` só mudam por PR.
 
 ```bash
 git push -u origin <N>-<slug>
@@ -235,7 +234,7 @@ Leia a referência antes de mexer no assunto dela. Elas fazem parte das regras d
 - Não altere código sem issue e branch próprias
 - Não crie issue duplicada: procure antes (passo 1 do "Fluxo de trabalho")
 - Não feche issue sem um PR associado
-- Não faça push, force push nem reescreva histórico compartilhado
+- Não faça force push, não faça push na `main` nem na `develop` e não reescreva histórico compartilhado; o push de uma branch de trabalho só com confirmação (ADR-013)
 - Não altere `.github/workflows/`, `.githooks/` ou arquivos de deploy sem pedido explícito
 - Não desative regras de lint ou testes sem explicar o motivo
 - Não aprove uma spec nem aceite um ADR: só o dono faz isso

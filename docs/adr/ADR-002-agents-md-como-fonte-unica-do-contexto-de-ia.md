@@ -1,6 +1,6 @@
 # ADR-002 · Manter o AGENTS.md como fonte única do contexto dos agentes de IA
 
-- **Situação:** aceita
+- **Situação:** aceita; o item de push foi substituído pelo ADR-013
 - **Data:** 2026-12-03
 - **Decisores:** dono do template
 

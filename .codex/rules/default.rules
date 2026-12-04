@@ -8,11 +8,32 @@
 # FORBIDDEN (deny)
 # =====================================================================
 
+# Push de branch de trabalho é liberado com confirmação (ADR-013); força, remoção e push na
+# main ou na develop continuam proibidos. O Codex só casa prefixos, então as regras cobrem
+# as formas mais comuns; `git push` e `git push origin` sem branch não dá para barrar sem
+# barrar todo push (ficam com confirmação). A proteção de branch no GitHub é a barreira final.
 prefix_rule(
-    pattern = ["git", "push"],
+    pattern = ["git", "push", ["--force", "--force-with-lease", "-f", "-uf", "-fu", "--mirror", "--all", "--delete", "-d", "--no-verify"]],
     decision = "forbidden",
-    justification = "Push é proibido. Informe ao usuário o comando para ele executar manualmente.",
-    match = ["git push", "git push origin main", "git push --force"],
+    justification = "Force push, --all, --no-verify e remoção de branch são proibidos (ADR-013). Peça ao usuário para executar manualmente.",
+    match = ["git push --force origin x", "git push -f", "git push --all", "git push --no-verify -u origin x"],
+    not_match = ["git push -u origin 1-tarefa"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["origin", "-u", "--set-upstream"], ["main", "develop", "HEAD", "HEAD:main", "HEAD:develop", "refs/heads/main", "refs/heads/develop", "HEAD:refs/heads/main", "HEAD:refs/heads/develop", "--force", "--force-with-lease", "-f", "--mirror", "--all", "--delete", "-d", "--no-verify"]],
+    decision = "forbidden",
+    justification = "Push na main ou na develop, push sem branch explícita, force push e remoção de branch são proibidos (ADR-013).",
+    match = ["git push origin main", "git push origin develop", "git push origin --force", "git push origin HEAD:refs/heads/main", "git push origin --all"],
+    not_match = ["git push origin 1-tarefa"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["-u", "--set-upstream"], "origin", ["main", "develop", "HEAD", "HEAD:main", "HEAD:develop", "refs/heads/main", "refs/heads/develop", "--force", "--force-with-lease", "-f", "--mirror", "--all", "--delete", "-d", "--no-verify"]],
+    decision = "forbidden",
+    justification = "Push na main ou na develop, push sem branch explícita, force push e remoção de branch são proibidos (ADR-013).",
+    match = ["git push -u origin main", "git push -u origin develop", "git push -u origin HEAD"],
+    not_match = ["git push -u origin 1-tarefa"],
 )
 
 prefix_rule(
@@ -72,6 +93,13 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Envia a branch ao GitHub: confirme com o usuário (ADR-013).",
+    match = ["git push -u origin 1-tarefa"],
+)
+
+prefix_rule(
     pattern = ["gh", "issue", ["create", "develop", "comment", "edit", "close"]],
     decision = "prompt",
     justification = "Cria ou altera algo no GitHub: confirme com o usuário.",
@@ -126,5 +154,47 @@ prefix_rule(
     match = ["node --test scripts/*.test.mjs"],
 )
 
-# PREENCHER: libere aqui os comandos de verificação do projeto (lint, testes, build) e peça
-# confirmação (decision = "prompt") para os que instalam pacotes, igual ao .claude/settings.json.
+# Verificação do projeto (AGENTS.md, "Comandos"). O Codex não aceita curinga no meio do
+# prefixo: os apps do workspace estão listados um a um.
+prefix_rule(
+    pattern = ["pnpm", "-r", ["lint", "typecheck", "test", "build"]],
+    decision = "allow",
+    justification = "Lint, tipos, testes e build do workspace.",
+    match = ["pnpm -r test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["api", "web", "backoffice"], ["lint", "typecheck", "test", "build"]],
+    decision = "allow",
+    justification = "Lint, tipos, testes e build de um app.",
+    match = ["pnpm --filter api test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["api", "web", "backoffice"], "exec", "vitest", "run"],
+    decision = "allow",
+    justification = "Um arquivo de teste de um app.",
+    match = ["pnpm --filter web exec vitest run src/App.test.tsx"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "format:check"],
+    decision = "allow",
+    justification = "Conferência de formatação.",
+    match = ["pnpm format:check"],
+)
+
+# Instalar, remover ou atualizar pacotes muda o lockfile e roda código de terceiros
+prefix_rule(
+    pattern = ["pnpm", ["install", "add", "remove", "update", "dlx"]],
+    decision = "prompt",
+    justification = "Instala ou altera dependências: confirme com o usuário.",
+    match = ["pnpm install", "pnpm add -D x"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["api", "web", "backoffice"], ["add", "remove"]],
+    decision = "prompt",
+    justification = "Instala ou altera dependências: confirme com o usuário.",
+    match = ["pnpm --filter api add pg"],
+)
