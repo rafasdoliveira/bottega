@@ -20,4 +20,8 @@ Thumbs.db
 .claude/settings.local.json
 .claude/*.local.*
 
-# PREENCHER: dependências e artefatos de build da stack (node_modules/, dist/, venv/, target/, bin/, obj/...)
+# Dependências e artefatos de build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
