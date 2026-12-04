@@ -4,9 +4,15 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { mensagemDoErro } from '../shared/api/client'
-import { Campo, classeDoBotao, classeDoInput } from '../shared/formularios/Campo'
-import { aplicarErrosDoServidor } from '../shared/formularios/erros-do-servidor'
+import { mensagemDoErro } from '@/shared/api/client'
+import { Aviso, type MensagemDeAviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
+import { aplicarErrosDoServidor } from '@/shared/formularios/erros-do-servidor'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
+import { Field, FieldGroup } from '@/shared/ui/field'
+import { Input } from '@/shared/ui/input'
+
 import { criarLoja } from './api'
 
 const esquema = z.object({ name: z.string().trim().min(1, 'Informe o nome da loja') })
@@ -15,7 +21,7 @@ type NovaLojaDados = z.infer<typeof esquema>
 
 export function NovaLoja() {
   const queryClient = useQueryClient()
-  const [aviso, setAviso] = useState<{ texto: string; tipo: 'erro' | 'ok' } | null>(null)
+  const [aviso, setAviso] = useState<MensagemDeAviso | null>(null)
   const {
     register,
     handleSubmit,
@@ -39,26 +45,28 @@ export function NovaLoja() {
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(criar)}
-      className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6"
-    >
-      <h2 className="text-lg font-semibold">Nova loja</h2>
-      {aviso && (
-        <p
-          role={aviso.tipo === 'erro' ? 'alert' : 'status'}
-          className={`rounded p-3 text-sm ${aviso.tipo === 'erro' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-800'}`}
-        >
-          {aviso.texto}
-        </p>
-      )}
-      <Campo rotulo="Nome da nova loja" erro={errors.name?.message}>
-        <input className={classeDoInput} {...register('name')} />
-      </Campo>
-      <button type="submit" disabled={isSubmitting} className={classeDoBotao}>
-        Criar loja
-      </button>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Nova loja</h2>
+        </CardTitle>
+        <CardDescription>A loja criada aparece na seleção de lojas.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form noValidate onSubmit={handleSubmit(criar)}>
+          <FieldGroup>
+            {aviso && <Aviso {...aviso} />}
+            <Campo rotulo="Nome da nova loja" erro={errors.name?.message}>
+              <Input {...register('name')} />
+            </Campo>
+            <Field>
+              <Button type="submit" disabled={isSubmitting}>
+                Criar loja
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   )
 }

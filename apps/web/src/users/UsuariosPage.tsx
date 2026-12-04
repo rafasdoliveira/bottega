@@ -1,12 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
-import { mensagemDoErro } from '../shared/api/client'
-import { Campo, classeDoBotao, classeDoInput } from '../shared/formularios/Campo'
-import { aplicarErrosDoServidor } from '../shared/formularios/erros-do-servidor'
+import { mensagemDoErro } from '@/shared/api/client'
+import { Aviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
+import { aplicarErrosDoServidor } from '@/shared/formularios/erros-do-servidor'
+import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/shared/ui/field'
+import { Input } from '@/shared/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/shared/ui/native-select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+
 import { alterarUsuario, criarUsuario, listarUsuarios, redefinirSenha, type Usuario } from './api'
 
 const CHAVE_USUARIOS = ['usuarios']
@@ -40,28 +51,30 @@ function SenhaProvisoria({
       setCopia('falhou')
     }
   }
+
   return (
-    <section
-      aria-label="Senha provisória"
-      className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4"
-    >
-      <p className="text-sm text-amber-900">
-        Senha provisória de {nome}. Ela aparece só agora: copie e entregue à pessoa, que vai
-        trocá-la no primeiro acesso.
-      </p>
-      <code className="text-lg font-semibold tracking-wider">{senha}</code>
-      <div className="flex gap-3">
-        <button type="button" className={classeDoBotao} onClick={() => void copiar()}>
-          {copia === 'copiada' ? 'Senha copiada' : 'Copiar senha'}
-        </button>
-        <button type="button" className="text-sm underline" onClick={aoFechar}>
-          Fechar
-        </button>
-      </div>
+    <section aria-label="Senha provisória">
+      <Alert role="status">
+        <AlertTitle>Senha provisória de {nome}</AlertTitle>
+        <AlertDescription className="flex flex-col gap-3">
+          <p>
+            Ela aparece só agora: copie e entregue à pessoa, que vai trocá-la no primeiro acesso.
+          </p>
+          <code className="rounded bg-muted px-2 py-1 text-lg font-semibold tracking-wider text-foreground">
+            {senha}
+          </code>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" onClick={() => void copiar()}>
+              {copia === 'copiada' ? 'Senha copiada' : 'Copiar senha'}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={aoFechar}>
+              Fechar
+            </Button>
+          </div>
+        </AlertDescription>
+      </Alert>
       {copia === 'falhou' && (
-        <p role="alert" className="text-sm text-red-700">
-          Não foi possível copiar. Selecione a senha e copie à mão.
-        </p>
+        <Aviso texto="Não foi possível copiar. Selecione a senha e copie à mão." tipo="erro" />
       )}
     </section>
   )
@@ -77,15 +90,17 @@ function FormularioDeUsuario({
   const [erro, setErro] = useState<string | null>(null)
   const {
     register,
+    control,
     handleSubmit,
     setError,
     reset,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<NovoUsuario>({
     resolver: zodResolver(esquema),
     defaultValues: { name: '', email: '', role: 'operator', storeIds: [] },
   })
+
+  const papel = useWatch({ control, name: 'role' })
 
   async function cadastrar(dados: NovoUsuario) {
     setErro(null)
@@ -102,45 +117,71 @@ function FormularioDeUsuario({
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(cadastrar)}
-      className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6"
-    >
-      <h2 className="text-lg font-semibold">Novo usuário</h2>
-      {erro && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-          {erro}
-        </p>
-      )}
-      <Campo rotulo="Nome" erro={errors.name?.message}>
-        <input className={classeDoInput} {...register('name')} />
-      </Campo>
-      <Campo rotulo="E-mail" erro={errors.email?.message}>
-        <input type="email" className={classeDoInput} {...register('email')} />
-      </Campo>
-      <Campo rotulo="Papel" erro={errors.role?.message}>
-        <select className={classeDoInput} {...register('role')}>
-          <option value="operator">Operador</option>
-          <option value="admin">Administrador</option>
-        </select>
-      </Campo>
-      {watch('role') === 'operator' && (
-        <fieldset className="flex flex-col gap-2 text-sm text-slate-700">
-          <legend>Lojas</legend>
-          {lojas.map((loja) => (
-            <label key={loja.id} className="flex items-center gap-2">
-              <input type="checkbox" value={loja.id} {...register('storeIds')} />
-              {loja.name}
-            </label>
-          ))}
-          {errors.storeIds && <span className="text-red-700">{errors.storeIds.message}</span>}
-        </fieldset>
-      )}
-      <button type="submit" disabled={isSubmitting} className={classeDoBotao}>
-        Cadastrar usuário
-      </button>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Novo usuário</h2>
+        </CardTitle>
+        <CardDescription>
+          A pessoa recebe uma senha provisória para o primeiro acesso.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form noValidate onSubmit={handleSubmit(cadastrar)}>
+          <FieldGroup>
+            {erro && <Aviso texto={erro} tipo="erro" />}
+            <Campo rotulo="Nome" erro={errors.name?.message}>
+              <Input {...register('name')} />
+            </Campo>
+            <Campo rotulo="E-mail" erro={errors.email?.message}>
+              <Input type="email" {...register('email')} />
+            </Campo>
+            <Campo rotulo="Papel" erro={errors.role?.message}>
+              <NativeSelect className="w-full" {...register('role')}>
+                <NativeSelectOption value="operator">Operador</NativeSelectOption>
+                <NativeSelectOption value="admin">Administrador</NativeSelectOption>
+              </NativeSelect>
+            </Campo>
+            {papel === 'operator' && (
+              <Controller
+                control={control}
+                name="storeIds"
+                render={({ field }) => (
+                  <FieldSet>
+                    <FieldLegend variant="label">Lojas</FieldLegend>
+                    {lojas.map((loja) => (
+                      <Field key={loja.id} orientation="horizontal">
+                        <Checkbox
+                          id={`loja-${loja.id}`}
+                          checked={field.value.includes(loja.id)}
+                          onBlur={field.onBlur}
+                          onCheckedChange={(marcado) =>
+                            field.onChange(
+                              marcado === true
+                                ? [...field.value, loja.id]
+                                : field.value.filter((id) => id !== loja.id),
+                            )
+                          }
+                        />
+                        <FieldLabel htmlFor={`loja-${loja.id}`} className="font-normal">
+                          {loja.name}
+                        </FieldLabel>
+                      </Field>
+                    ))}
+                    {errors.storeIds && <FieldError>{errors.storeIds.message}</FieldError>}
+                  </FieldSet>
+                )}
+              />
+            )}
+            <Field>
+              <Button type="submit" disabled={isSubmitting}>
+                Cadastrar usuário
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -164,58 +205,67 @@ function LinhaDoUsuario({
   }
 
   return (
-    <tr className="border-t border-slate-200">
-      <td className="py-2">{usuario.name}</td>
-      <td>{usuario.email}</td>
-      <td>{usuario.role === 'admin' ? 'Administrador' : 'Operador'}</td>
-      <td>{usuario.stores.map((loja) => loja.name).join(', ') || '—'}</td>
-      <td>{usuario.status === 'active' ? 'Ativo' : 'Inativo'}</td>
-      <td className="flex flex-wrap gap-3 py-2 text-sm">
-        <button
-          type="button"
-          className="underline"
-          onClick={() =>
-            void executar(async () =>
-              aoAlterar(
-                await alterarUsuario(usuario.id, {
-                  role: usuario.role === 'admin' ? 'operator' : 'admin',
-                }),
-              ),
-            )
-          }
-        >
-          {usuario.role === 'admin'
-            ? `Tornar ${usuario.name} operador`
-            : `Tornar ${usuario.name} administrador`}
-        </button>
-        <button
-          type="button"
-          className="underline"
-          onClick={() =>
-            void executar(async () =>
-              aoAlterar(
-                await alterarUsuario(usuario.id, {
-                  status: usuario.status === 'active' ? 'inactive' : 'active',
-                }),
-              ),
-            )
-          }
-        >
-          {usuario.status === 'active' ? `Inativar ${usuario.name}` : `Reativar ${usuario.name}`}
-        </button>
-        <button
-          type="button"
-          className="underline"
-          onClick={() =>
-            void executar(async () =>
-              aoGerarSenha(usuario.name, (await redefinirSenha(usuario.id)).temporaryPassword),
-            )
-          }
-        >
-          Gerar nova senha para {usuario.name}
-        </button>
-      </td>
-    </tr>
+    <TableRow>
+      <TableCell className="font-medium">{usuario.name}</TableCell>
+      <TableCell>{usuario.email}</TableCell>
+      <TableCell>{usuario.role === 'admin' ? 'Administrador' : 'Operador'}</TableCell>
+      <TableCell>{usuario.stores.map((loja) => loja.name).join(', ') || '—'}</TableCell>
+      <TableCell>
+        <Badge variant={usuario.status === 'active' ? 'secondary' : 'outline'}>
+          {usuario.status === 'active' ? 'Ativo' : 'Inativo'}
+        </Badge>
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void executar(async () =>
+                aoAlterar(
+                  await alterarUsuario(usuario.id, {
+                    role: usuario.role === 'admin' ? 'operator' : 'admin',
+                  }),
+                ),
+              )
+            }
+          >
+            {usuario.role === 'admin'
+              ? `Tornar ${usuario.name} operador`
+              : `Tornar ${usuario.name} administrador`}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void executar(async () =>
+                aoAlterar(
+                  await alterarUsuario(usuario.id, {
+                    status: usuario.status === 'active' ? 'inactive' : 'active',
+                  }),
+                ),
+              )
+            }
+          >
+            {usuario.status === 'active' ? `Inativar ${usuario.name}` : `Reativar ${usuario.name}`}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void executar(async () =>
+                aoGerarSenha(usuario.name, (await redefinirSenha(usuario.id)).temporaryPassword),
+              )
+            }
+          >
+            Gerar nova senha para {usuario.name}
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -239,44 +289,49 @@ export function UsuariosPage({ lojas }: { lojas: { id: string; name: string }[] 
   }
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       {senha && <SenhaProvisoria {...senha} aoFechar={() => setSenha(null)} />}
-      {erro && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-          {erro}
-        </p>
-      )}
-      <section className="rounded-lg border border-slate-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Usuários</h2>
-        {usuarios.isPending && <p className="text-slate-600">Carregando…</p>}
-        {usuarios.isError && <p role="alert">{mensagemDoErro(usuarios.error)}</p>}
-        {usuarios.data && (
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>E-mail</th>
-                <th>Papel</th>
-                <th>Lojas</th>
-                <th>Situação</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {usuarios.data.map((usuario) => (
-                <LinhaDoUsuario
-                  key={usuario.id}
-                  usuario={usuario}
-                  aoAlterar={atualizar}
-                  aoGerarSenha={mostrarSenha}
-                  aoFalhar={setErro}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-      <FormularioDeUsuario lojas={lojas} aoCriar={mostrarSenha} />
+      {erro && <Aviso texto={erro} tipo="erro" />}
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Usuários</h2>
+          </CardTitle>
+          <CardDescription>Quem acessa a empresa e em quais lojas.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {usuarios.isPending && <p className="text-muted-foreground">Carregando…</p>}
+          {usuarios.isError && <Aviso texto={mensagemDoErro(usuarios.error)} tipo="erro" />}
+          {usuarios.data && (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>E-mail</TableHead>
+                  <TableHead>Papel</TableHead>
+                  <TableHead>Lojas</TableHead>
+                  <TableHead>Situação</TableHead>
+                  <TableHead>Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {usuarios.data.map((usuario) => (
+                  <LinhaDoUsuario
+                    key={usuario.id}
+                    usuario={usuario}
+                    aoAlterar={atualizar}
+                    aoGerarSenha={mostrarSenha}
+                    aoFalhar={setErro}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+      <div className="max-w-xl">
+        <FormularioDeUsuario lojas={lojas} aoCriar={mostrarSenha} />
+      </div>
     </div>
   )
 }

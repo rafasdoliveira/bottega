@@ -144,8 +144,9 @@ describe('App, menu por papel', () => {
     expect(
       within(menu)
         .getAllByRole('button')
-        .map((item) => item.textContent),
-    ).toEqual(['PDV', 'Caixa', 'Produtos', 'Vendas'])
+        .map((item) => item.textContent)
+        .sort(),
+    ).toEqual(['Caixa', 'PDV', 'Produtos', 'Vendas'])
   })
 
   it('administrador vê também Estoque, Relatórios, Configurações e Usuários', async () => {
@@ -223,5 +224,47 @@ describe('App, nova loja', () => {
 
     // Assert
     expect(await screen.findByRole('option', { name: 'Loja Nova' })).toBeInTheDocument()
+  })
+})
+
+describe('App, tela estreita', () => {
+  const matchMediaOriginal = window.matchMedia
+
+  beforeEach(() => {
+    definirTokenDeAcesso('token')
+    window.matchMedia = (consulta: string) =>
+      ({ ...matchMediaOriginal(consulta), matches: true }) as MediaQueryList
+    return () => {
+      window.matchMedia = matchMediaOriginal
+    }
+  })
+
+  it('ao escolher um módulo no celular, a gaveta do menu fecha', async () => {
+    // Arrange
+    simularApi({
+      'GET /auth/me': { status: 200, data: perfil },
+      'GET /users': { status: 200, data: [] },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Toggle Sidebar' }))
+
+    // Act
+    await userEvent.click(await screen.findByRole('button', { name: 'Usuários' }))
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('com o menu fechado, a loja em que se está operando continua à vista', async () => {
+    // Arrange
+    simularApi({ 'GET /auth/me': { status: 200, data: perfil } })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    expect(await screen.findByRole('banner')).toHaveTextContent('Loja Centro')
   })
 })

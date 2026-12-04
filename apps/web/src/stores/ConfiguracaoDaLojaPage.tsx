@@ -1,12 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { mensagemDoErro } from '../shared/api/client'
-import { Campo, classeDoBotao, classeDoInput } from '../shared/formularios/Campo'
-import { aplicarErrosDoServidor } from '../shared/formularios/erros-do-servidor'
+import { mensagemDoErro } from '@/shared/api/client'
+import { Aviso, type MensagemDeAviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
+import { aplicarErrosDoServidor } from '@/shared/formularios/erros-do-servidor'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { Field, FieldGroup, FieldLabel } from '@/shared/ui/field'
+import { Input } from '@/shared/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/shared/ui/native-select'
+
 import {
   alterarConfiguracoes,
   alterarLoja,
@@ -41,21 +49,9 @@ const esquemaDasConfiguracoes = z.object({
 
 type DadosDaLoja = z.input<typeof esquemaDaLoja>
 
-function Aviso({ texto, tipo }: { texto: string; tipo: 'erro' | 'ok' }) {
-  return tipo === 'erro' ? (
-    <p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">
-      {texto}
-    </p>
-  ) : (
-    <p role="status" className="rounded bg-green-50 p-3 text-sm text-green-800">
-      {texto}
-    </p>
-  )
-}
-
 function FormularioDaLoja({ loja }: { loja: Loja }) {
   const queryClient = useQueryClient()
-  const [aviso, setAviso] = useState<{ texto: string; tipo: 'erro' | 'ok' } | null>(null)
+  const [aviso, setAviso] = useState<MensagemDeAviso | null>(null)
   const {
     register,
     handleSubmit,
@@ -81,6 +77,7 @@ function FormularioDaLoja({ loja }: { loja: Loja }) {
         phone: dados.phone.trim() || null,
       })
       queryClient.setQueryData(['lojas', loja.id], salva)
+      // O nome da loja no seletor vem do perfil
       void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
       setAviso({ texto: 'Dados da loja salvos', tipo: 'ok' })
     } catch (falha) {
@@ -90,29 +87,38 @@ function FormularioDaLoja({ loja }: { loja: Loja }) {
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(salvar)}
-      className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6"
-    >
-      <h2 className="text-lg font-semibold">Dados da loja</h2>
-      {aviso && <Aviso {...aviso} />}
-      <Campo rotulo="Nome" erro={errors.name?.message}>
-        <input className={classeDoInput} {...register('name')} />
-      </Campo>
-      <Campo rotulo="CNPJ" erro={errors.cnpj?.message}>
-        <input inputMode="numeric" className={classeDoInput} {...register('cnpj')} />
-      </Campo>
-      <Campo rotulo="Endereço" erro={errors.address?.message}>
-        <input className={classeDoInput} {...register('address')} />
-      </Campo>
-      <Campo rotulo="Telefone" erro={errors.phone?.message}>
-        <input type="tel" className={classeDoInput} {...register('phone')} />
-      </Campo>
-      <button type="submit" disabled={isSubmitting} className={classeDoBotao}>
-        Salvar dados da loja
-      </button>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Dados da loja</h2>
+        </CardTitle>
+        <CardDescription>Só o nome é obrigatório.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form noValidate onSubmit={handleSubmit(salvar)}>
+          <FieldGroup>
+            {aviso && <Aviso {...aviso} />}
+            <Campo rotulo="Nome" erro={errors.name?.message}>
+              <Input {...register('name')} />
+            </Campo>
+            <Campo rotulo="CNPJ" erro={errors.cnpj?.message}>
+              <Input inputMode="numeric" {...register('cnpj')} />
+            </Campo>
+            <Campo rotulo="Endereço" erro={errors.address?.message}>
+              <Input {...register('address')} />
+            </Campo>
+            <Campo rotulo="Telefone" erro={errors.phone?.message}>
+              <Input type="tel" {...register('phone')} />
+            </Campo>
+            <Field>
+              <Button type="submit" disabled={isSubmitting}>
+                Salvar dados da loja
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -124,9 +130,10 @@ function FormularioDasConfiguracoes({
   configuracoes: Configuracoes
 }) {
   const queryClient = useQueryClient()
-  const [aviso, setAviso] = useState<{ texto: string; tipo: 'erro' | 'ok' } | null>(null)
+  const [aviso, setAviso] = useState<MensagemDeAviso | null>(null)
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
@@ -149,46 +156,71 @@ function FormularioDasConfiguracoes({
     }
   }
 
+  const opcoes = [
+    { campo: 'requireOpenCashSession', rotulo: 'Exigir caixa aberto para vender' },
+    { campo: 'allowNegativeStock', rotulo: 'Permitir estoque negativo' },
+  ] as const
+
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(salvar)}
-      className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6"
-    >
-      <h2 className="text-lg font-semibold">Funcionamento</h2>
-      {aviso && <Aviso {...aviso} />}
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" {...register('requireOpenCashSession')} />
-        Exigir caixa aberto para vender
-      </label>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" {...register('allowNegativeStock')} />
-        Permitir estoque negativo
-      </label>
-      <Campo
-        rotulo="Desconto máximo do operador (%)"
-        erro={errors.operatorMaxDiscountPercent?.message}
-      >
-        <input
-          type="number"
-          inputMode="numeric"
-          className={classeDoInput}
-          {...register('operatorMaxDiscountPercent')}
-        />
-      </Campo>
-      <Campo rotulo="Fuso horário" erro={errors.timezone?.message}>
-        <select className={classeDoInput} {...register('timezone')}>
-          {FUSOS.map((fuso) => (
-            <option key={fuso} value={fuso}>
-              {fuso}
-            </option>
-          ))}
-        </select>
-      </Campo>
-      <button type="submit" disabled={isSubmitting} className={classeDoBotao}>
-        Salvar configurações
-      </button>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Funcionamento</h2>
+        </CardTitle>
+        <CardDescription>Regras do caixa, do estoque e dos descontos desta loja.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form noValidate onSubmit={handleSubmit(salvar)}>
+          <FieldGroup>
+            {aviso && <Aviso {...aviso} />}
+            {opcoes.map(({ campo, rotulo }) => (
+              <Controller
+                key={campo}
+                control={control}
+                name={campo}
+                render={({ field }) => (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id={campo}
+                      checked={field.value}
+                      onCheckedChange={(marcado) => field.onChange(marcado === true)}
+                      onBlur={field.onBlur}
+                    />
+                    <FieldLabel htmlFor={campo} className="font-normal">
+                      {rotulo}
+                    </FieldLabel>
+                  </Field>
+                )}
+              />
+            ))}
+            <Campo
+              rotulo="Desconto máximo do operador (%)"
+              erro={errors.operatorMaxDiscountPercent?.message}
+            >
+              <Input
+                type="number"
+                inputMode="numeric"
+                {...register('operatorMaxDiscountPercent')}
+              />
+            </Campo>
+            <Campo rotulo="Fuso horário" erro={errors.timezone?.message}>
+              <NativeSelect className="w-full" {...register('timezone')}>
+                {FUSOS.map((fuso) => (
+                  <NativeSelectOption key={fuso} value={fuso}>
+                    {fuso}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Field>
+              <Button type="submit" disabled={isSubmitting}>
+                Salvar configurações
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -202,10 +234,10 @@ export function ConfiguracaoDaLojaPage({ storeId }: { storeId: string }) {
   if (loja.isError || configuracoes.isError) {
     return <Aviso texto={mensagemDoErro(loja.error ?? configuracoes.error)} tipo="erro" />
   }
-  if (!loja.data || !configuracoes.data) return <p className="text-slate-600">Carregando…</p>
+  if (!loja.data || !configuracoes.data) return <p className="text-muted-foreground">Carregando…</p>
 
   return (
-    <div className="grid max-w-4xl gap-6 md:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2">
       <FormularioDaLoja key={loja.data.id} loja={loja.data} />
       <FormularioDasConfiguracoes
         key={storeId}

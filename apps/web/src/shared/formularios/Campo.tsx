@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react'
+import { cloneElement, type ReactElement, useId } from 'react'
 
+import { Field, FieldError, FieldLabel } from '@/shared/ui/field'
+
+type Controle = ReactElement<{
+  id?: string
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
+}>
+
+// O cloneElement leva o id ao controle, para o htmlFor do rótulo, sem cada tela criar ids
 export function Campo({
   rotulo,
   erro,
@@ -7,17 +16,24 @@ export function Campo({
 }: {
   rotulo: string
   erro?: string
-  children: ReactNode
+  children: Controle
 }) {
+  const id = useId()
+  const idDoErro = `${id}-erro`
   return (
-    <label className="flex flex-col gap-1 text-sm text-slate-700">
-      {rotulo}
-      {children}
-      {erro && <span className="text-red-700">{erro}</span>}
-    </label>
+    <Field data-invalid={erro ? true : undefined}>
+      <FieldLabel htmlFor={id}>{rotulo}</FieldLabel>
+      {cloneElement(children, {
+        id,
+        'aria-invalid': erro ? true : undefined,
+        'aria-describedby': erro ? idDoErro : undefined,
+      })}
+      {/* O erro fica ligado ao campo; role="alert" em cada um anunciaria vários alertas de uma vez */}
+      {erro && (
+        <FieldError id={idDoErro} role={undefined}>
+          {erro}
+        </FieldError>
+      )}
+    </Field>
   )
 }
-
-export const classeDoInput = 'rounded border border-slate-300 px-3 py-2'
-export const classeDoBotao =
-  'rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60'
