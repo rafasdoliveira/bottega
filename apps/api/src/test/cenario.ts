@@ -35,7 +35,12 @@ export async function criarLoja(tenantId: string, nome = 'Loja Fictícia') {
       'INSERT INTO stores (tenant_id, name) VALUES ($1, $2) RETURNING id',
       [tenantId, nome],
     )
-    return rows[0]!.id
+    const id = rows[0]!.id
+    await c.query('INSERT INTO store_settings (tenant_id, store_id) VALUES ($1, $2)', [
+      tenantId,
+      id,
+    ])
+    return id
   })
 }
 
@@ -44,6 +49,7 @@ interface NovoUsuario {
   papel: 'admin' | 'operator'
   lojas?: string[]
   status?: 'active' | 'inactive'
+  senhaProvisoria?: boolean
 }
 
 export async function criarUsuario({
@@ -51,6 +57,7 @@ export async function criarUsuario({
   papel,
   lojas = [],
   status = 'active',
+  senhaProvisoria = false,
 }: NovoUsuario) {
   hashDaSenhaPadrao ??= hash(SENHA_PADRAO)
   const passwordHash = await hashDaSenhaPadrao
@@ -58,8 +65,8 @@ export async function criarUsuario({
   return comoAdmin(async (c) => {
     const { rows } = await c.query<{ id: string }>(
       `INSERT INTO users (name, email, password_hash, must_change_password)
-       VALUES ('Pessoa Fictícia', $1, $2, false) RETURNING id`,
-      [email, passwordHash],
+       VALUES ('Pessoa Fictícia', $1, $2, $3) RETURNING id`,
+      [email, passwordHash, senhaProvisoria],
     )
     const id = rows[0]!.id
     await c.query(

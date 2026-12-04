@@ -92,6 +92,29 @@ export class AuthRepository {
     return rowCount === 1
   }
 
+  async precisaTrocarSenha(client: PoolClient, userId: string) {
+    const { rows } = await client.query<{ must_change_password: boolean }>(
+      'SELECT must_change_password FROM users WHERE id = $1',
+      [userId],
+    )
+    return rows[0]?.must_change_password ?? false
+  }
+
+  async hashDaSenha(client: PoolClient, userId: string) {
+    const { rows } = await client.query<{ hash: string | null }>(
+      'SELECT auth_password_hash($1) AS hash',
+      [userId],
+    )
+    return rows[0]?.hash ?? undefined
+  }
+
+  async gravarSenha(client: PoolClient, userId: string, passwordHash: string) {
+    await client.query(
+      'UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1',
+      [userId, passwordHash],
+    )
+  }
+
   async perfil(client: PoolClient, userId: string, papel: Papel) {
     const usuario = await client.query<{
       id: string

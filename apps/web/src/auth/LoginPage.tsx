@@ -13,7 +13,11 @@ const esquema = z.object({
 
 type Credenciais = z.infer<typeof esquema>
 
-export function LoginPage({ aoEntrar }: { aoEntrar: () => void }) {
+export function LoginPage({
+  aoEntrar,
+}: {
+  aoEntrar: (resultado: { precisaTrocarSenha: boolean }) => void
+}) {
   const [erro, setErro] = useState<string | null>(null)
   const {
     register,
@@ -24,8 +28,7 @@ export function LoginPage({ aoEntrar }: { aoEntrar: () => void }) {
   async function enviar({ email, password }: Credenciais) {
     setErro(null)
     try {
-      await entrar(email, password)
-      aoEntrar()
+      aoEntrar(await entrar(email, password))
     } catch (falha) {
       setErro(mensagemDoErro(falha))
     }

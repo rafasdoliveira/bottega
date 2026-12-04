@@ -9,6 +9,7 @@ import { DatabaseModule } from './common/database/database.js'
 import { HealthController } from './common/health/health.controller.js'
 import { TenantContextInterceptor } from './common/tenant/tenant-context.interceptor.js'
 import { StoresModule } from './stores/stores.module.js'
+import { UsersModule } from './users/users.module.js'
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { StoresModule } from './stores/stores.module.js'
     }),
     AuthModule,
     StoresModule,
+    UsersModule,
   ],
   controllers: [HealthController],
   providers: [

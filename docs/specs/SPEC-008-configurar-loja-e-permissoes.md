@@ -3,7 +3,7 @@
 - **Situação:** aprovada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
-- **Issue:** —
+- **Issue:** #23
 - **Tipo:** feat
 - **Área:** administração / configurações / usuários (API e web)
 - **Origem:** conversa de definição do produto (2026-12-03)
@@ -117,3 +117,40 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `23-configurar-loja-e-permissoes`. Schema em `database/002-lojas-configuracoes-e-usuarios.sql`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | API: `apps/api/src/stores/configuracao-da-loja.test.ts`; tela: `apps/web/src/stores/ConfiguracaoDaLojaPage.test.tsx` | ✅ |
+| CA-2 | — | ⏸ `POST /sales` nasce na SPEC-004; a configuração `requireOpenCashSession` já é gravada aqui |
+| CA-3 | — | ⏸ as operações de estoque nascem nas SPEC-003 e SPEC-004; a configuração `allowNegativeStock` já é gravada aqui |
+| CA-4 | — | ⏸ o desconto nasce na SPEC-004; a configuração `operatorMaxDiscountPercent` já é gravada aqui |
+| CA-5 | menu: `apps/web/src/App.test.tsx`; API: `apps/api/src/users/users.controller.test.ts` (operador recebe 403 em rota de administrador) | ✅ menu e recusa por papel; o exemplo de `POST /stock/entries` fica coberto na SPEC-003 |
+| CA-6 | `apps/api/src/stores/configuracao-da-loja.test.ts` | ✅ |
+| CA-7 | API: `apps/api/src/stores/configuracao-da-loja.test.ts` e `apps/api/src/common/validacao/cnpj.test.ts`; tela: `apps/web/src/stores/ConfiguracaoDaLojaPage.test.tsx` | ✅ |
+| CA-8 | API: `apps/api/src/stores/configuracao-da-loja.test.ts`; tela: `apps/web/src/stores/ConfiguracaoDaLojaPage.test.tsx` | ✅ |
+| CA-9 | `apps/api/src/stores/configuracao-da-loja.test.ts` (loja sem vínculo, operador desvinculado e operador inativado) | ✅ |
+| CA-10 | API: `apps/api/src/users/users.controller.test.ts` e `apps/api/src/common/senha/senha.test.ts`; tela: `apps/web/src/users/UsuariosPage.test.tsx` | ✅ |
+| CA-11 | `apps/api/src/users/users.controller.test.ts` | ✅ banco e `GET /users`; 👁 log, conferido na leitura do código: a API não registra senha nem hash (o único log é o stack de erro inesperado, no `FiltroDeErros`) |
+| CA-12 | API: `apps/api/src/auth/senha-provisoria.test.ts`; tela: `apps/web/src/App.test.tsx` e `apps/web/src/auth/TrocarSenhaPage.test.tsx` | ✅ |
+| CA-13 | API: `apps/api/src/auth/senha-provisoria.test.ts` e `apps/api/src/common/senha/senha.test.ts`; tela: `apps/web/src/auth/TrocarSenhaPage.test.tsx` | ✅ |
+| CA-14 | `apps/api/src/users/users.controller.test.ts` | ✅ |
+| CA-15 | API: `apps/api/src/stores/configuracao-da-loja.test.ts`; tela: `apps/web/src/App.test.tsx` | ✅ (sem plano ainda, não há limite de lojas; o limite entra com a SPEC-010) |
+| CA-16 | API: `apps/api/src/users/users.controller.test.ts`; tela: `apps/web/src/users/UsuariosPage.test.tsx` | ✅ |
+| CA-17 | `apps/api/src/stores/configuracao-da-loja.test.ts` | ✅ |
+
+Notas:
+
+- Os campos JSON das configurações seguem o padrão camelCase da API: `requireOpenCashSession`, `allowNegativeStock`, `operatorMaxDiscountPercent` e `timezone` (as colunas do banco mantêm os nomes da tabela acima).
+- A loja de outro tenant responde `404` (SPEC-001 CA-2); a loja do tenant a que o operador não está vinculado responde `403` (CA-9).
+- `POST /auth/change-password` pede a senha atual e a nova. Senha atual errada responde `422` "A senha atual não confere".
+- O administrador que tenta se inativar ou se rebaixar, havendo outros administradores ativos, recebe `422` "Você não pode inativar nem rebaixar a si mesmo".
+- Inativar um usuário ou gerar nova senha provisória encerra as sessões dele (refresh tokens revogados).
+- O e-mail repetido na plataforma responde `409` "Já existe um usuário com este e-mail".
+- Contrato: o `POST /auth/login` devolve também `mustChangePassword`; o `POST /users` (`201`) e o `POST /users/:id/reset-password` (`200`) devolvem `temporaryPassword`; o `POST /auth/change-password` responde `204`; com a senha provisória, as demais rotas protegidas respondem `403` "Troque a senha provisória para continuar".
+- O web abre a troca de senha também quando o `/auth/me` responde essa mensagem (sessão retomada pelo refresh). A tela depende do texto exato: mudar a mensagem na API exige mudar `MENSAGEM_TROCAR_SENHA` em `apps/web/src/auth/api.ts`.
+- Campo obrigatório enviado como `null` e nome só com espaços respondem `400` com o campo; loja ou usuário de outro tenant respondem `404`, e loja de outro tenant em `storeIds` responde `400`.
+- Os testes dos CA-5 a CA-7, CA-9, CA-10, CA-12, CA-13, CA-15 e CA-16 foram conferidos por mutação.

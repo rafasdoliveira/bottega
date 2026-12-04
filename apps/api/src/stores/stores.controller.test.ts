@@ -31,7 +31,13 @@ describe('GET /stores/:id', () => {
 
     // Assert
     expect(resposta.status).toBe(200)
-    expect(resposta.body).toEqual({ id: lojaA1, name: 'Loja A1' })
+    expect(resposta.body).toEqual({
+      id: lojaA1,
+      name: 'Loja A1',
+      cnpj: null,
+      address: null,
+      phone: null,
+    })
   })
 
   it('CA-2 · loja de outro tenant responde 404 sem dados da loja', async () => {

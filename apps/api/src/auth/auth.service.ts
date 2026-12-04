@@ -1,6 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common'
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { hash, verify } from '@node-rs/argon2'
 
@@ -15,6 +20,7 @@ export const MENSAGEM_LOGIN_INVALIDO = 'E-mail ou senha incorretos'
 export interface SessaoAberta {
   accessToken: string
   refreshToken: string
+  mustChangePassword?: boolean
 }
 
 function hashDoRefreshToken(token: string) {
@@ -44,17 +50,22 @@ export class AuthService {
     }
 
     const refreshToken = randomBytes(32).toString('base64url')
-    await this.db.emTransacao({ tenantId: credencial.tenant_id }, (client) =>
-      this.repositorio.gravarRefreshToken(client, {
-        tenantId: credencial.tenant_id,
-        userId: credencial.user_id,
-        sessionId: randomUUID(),
-        tokenHash: hashDoRefreshToken(refreshToken),
-      }),
+    const mustChangePassword = await this.db.emTransacao(
+      { tenantId: credencial.tenant_id },
+      async (client) => {
+        await this.repositorio.gravarRefreshToken(client, {
+          tenantId: credencial.tenant_id,
+          userId: credencial.user_id,
+          sessionId: randomUUID(),
+          tokenHash: hashDoRefreshToken(refreshToken),
+        })
+        return this.repositorio.precisaTrocarSenha(client, credencial.user_id)
+      },
     )
     return {
       accessToken: await this.emitirTokenDeAcesso(credencial.user_id, credencial.tenant_id),
       refreshToken,
+      mustChangePassword,
     }
   }
 
@@ -97,6 +108,15 @@ export class AuthService {
     await this.db.emTransacao({ tenantId: gravado.tenant_id }, (client) =>
       this.repositorio.revogarSessao(client, gravado.session_id),
     )
+  }
+
+  async trocarSenha(sessao: Sessao, senhaAtual: string, novaSenha: string) {
+    const client = this.db.transacao()
+    const hashAtual = await this.repositorio.hashDaSenha(client, sessao.userId)
+    if (!hashAtual || !(await verify(hashAtual, senhaAtual))) {
+      throw new UnprocessableEntityException('A senha atual não confere')
+    }
+    await this.repositorio.gravarSenha(client, sessao.userId, await hash(novaSenha))
   }
 
   async perfil(sessao: Sessao) {

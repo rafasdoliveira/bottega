@@ -1,9 +1,11 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common'
 import type { CookieOptions, Request, Response } from 'express'
 
+import { AceitaSenhaProvisoria } from '../common/auth/permissoes.js'
 import { Publica, type Sessao, SessaoAtual } from '../common/auth/sessao.js'
 import { AuthService } from './auth.service.js'
 import { LoginDto } from './dto/login.dto.js'
+import { TrocarSenhaDto } from './dto/trocar-senha.dto.js'
 
 const COOKIE_REFRESH = 'refresh_token'
 
@@ -33,7 +35,7 @@ export class AuthController {
       ...opcoesDoCookie,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     })
-    return { accessToken: sessao.accessToken }
+    return { accessToken: sessao.accessToken, mustChangePassword: sessao.mustChangePassword }
   }
 
   @Publica()
@@ -54,6 +56,13 @@ export class AuthController {
   async logout(@Req() requisicao: Request, @Res({ passthrough: true }) resposta: Response) {
     await this.auth.encerrar(cookieDaRequisicao(requisicao))
     resposta.clearCookie(COOKIE_REFRESH, opcoesDoCookie)
+  }
+
+  @Post('change-password')
+  @HttpCode(204)
+  @AceitaSenhaProvisoria()
+  async trocarSenha(@Body() dados: TrocarSenhaDto, @SessaoAtual() sessao: Sessao) {
+    await this.auth.trocarSenha(sessao, dados.currentPassword, dados.newPassword)
   }
 
   @Get('me')

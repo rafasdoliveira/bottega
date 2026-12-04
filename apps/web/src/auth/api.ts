@@ -7,9 +7,19 @@ export interface Perfil {
   stores: { id: string; name: string }[]
 }
 
+export const MENSAGEM_TROCAR_SENHA = 'Troque a senha provisória para continuar'
+
 export async function entrar(email: string, password: string) {
-  const { data } = await http.post<{ accessToken: string }>('/auth/login', { email, password })
+  const { data } = await http.post<{ accessToken: string; mustChangePassword?: boolean }>(
+    '/auth/login',
+    { email, password },
+  )
   definirTokenDeAcesso(data.accessToken)
+  return { precisaTrocarSenha: data.mustChangePassword === true }
+}
+
+export async function trocarSenha(currentPassword: string, newPassword: string) {
+  await http.post('/auth/change-password', { currentPassword, newPassword })
 }
 
 export async function sair() {

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -124,5 +124,104 @@ describe('App, com mais de uma loja', () => {
 
     // Assert
     expect(recebidas.at(-1)?.headers['X-Store-Id']).toBe('s2')
+  })
+})
+
+describe('App, menu por papel', () => {
+  beforeEach(() => {
+    definirTokenDeAcesso('token')
+  })
+
+  it('CA-5 · operador vê no menu só PDV, Caixa, Produtos e Vendas', async () => {
+    // Arrange
+    simularApi({ 'GET /auth/me': { status: 200, data: { ...perfil, role: 'operator' } } })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    const menu = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual(['PDV', 'Caixa', 'Produtos', 'Vendas'])
+  })
+
+  it('administrador vê também Estoque, Relatórios, Configurações e Usuários', async () => {
+    // Arrange
+    simularApi({ 'GET /auth/me': { status: 200, data: perfil } })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    const menu = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(within(menu).getAllByRole('button')).toHaveLength(8)
+  })
+})
+
+describe('App, senha provisória', () => {
+  beforeEach(() => {
+    definirTokenDeAcesso('token')
+  })
+
+  it('CA-12 · com a senha provisória, abre a troca de senha em vez do sistema', async () => {
+    // Arrange
+    simularApi({
+      'GET /auth/me': {
+        status: 403,
+        data: { statusCode: 403, message: 'Troque a senha provisória para continuar' },
+      },
+    })
+
+    // Act
+    render(<App />)
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { name: 'Troque a senha provisória' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('App, nova loja', () => {
+  beforeEach(() => {
+    definirTokenDeAcesso('token')
+  })
+
+  it('CA-15 · a loja criada aparece na seleção de lojas', async () => {
+    // Arrange
+    const comNova = { ...perfil, stores: [...perfil.stores, { id: 's9', name: 'Loja Nova' }] }
+    let perfis = 0
+    simularApi({
+      'GET /auth/me': () => ({ status: 200, data: perfis++ === 0 ? perfil : comNova }),
+      'GET /stores/s1': {
+        status: 200,
+        data: { id: 's1', name: 'Loja Centro', cnpj: null, address: null, phone: null },
+      },
+      'GET /stores/s1/settings': {
+        status: 200,
+        data: {
+          requireOpenCashSession: true,
+          allowNegativeStock: false,
+          operatorMaxDiscountPercent: 10,
+          timezone: 'America/Sao_Paulo',
+        },
+      },
+      'POST /stores': {
+        status: 201,
+        data: { id: 's9', name: 'Loja Nova', cnpj: null, address: null, phone: null },
+      },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Configurações' }))
+    await userEvent.type(await screen.findByLabelText('Nome da nova loja'), 'Loja Nova')
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Criar loja' }))
+
+    // Assert
+    expect(await screen.findByRole('option', { name: 'Loja Nova' })).toBeInTheDocument()
   })
 })
