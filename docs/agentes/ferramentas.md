@@ -27,6 +27,10 @@ As três configurações versionadas são equivalentes. O que elas fazem:
 | Editar `.github/`, `.githooks/` e as configurações das ferramentas   | pede confirmação       |
 | `git status`, `diff`, `log`, `show`; `gh issue`/`pr` `list`, `view`, `diff`, `checks` | liberado |
 | `node --test` (testes dos scripts)                                   | liberado               |
+| `pnpm` `lint`, `typecheck`, `test`, `build` (com `-r` ou `--filter`), `exec vitest run`, `format:check` | liberado |
+| `pnpm install`, `add`, `remove`, `update`, `dlx`                     | pede confirmação       |
+
+No Codex, que não aceita curinga no meio do prefixo, os comandos de `pnpm --filter` são liberados só com os nomes dos apps (`api`, `web`, `backoffice`); no Claude Code e no Gemini CLI, qualquer filtro.
 
 Ao mudar uma permissão, mude nas três: `.claude/settings.json`, `.codex/rules/default.rules` (e `.codex/config.toml`, se for leitura de arquivo) e `.gemini/policies/project.toml` (e `.gemini/settings.json` ou `.geminiignore`).
 

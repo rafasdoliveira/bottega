@@ -126,5 +126,47 @@ prefix_rule(
     match = ["node --test scripts/*.test.mjs"],
 )
 
-# PREENCHER: libere aqui os comandos de verificação do projeto (lint, testes, build) e peça
-# confirmação (decision = "prompt") para os que instalam pacotes, igual ao .claude/settings.json.
+# Verificação do projeto (AGENTS.md, "Comandos"). O Codex não aceita curinga no meio do
+# prefixo: os apps do workspace estão listados um a um.
+prefix_rule(
+    pattern = ["pnpm", "-r", ["lint", "typecheck", "test", "build"]],
+    decision = "allow",
+    justification = "Lint, tipos, testes e build do workspace.",
+    match = ["pnpm -r test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["api", "web", "backoffice"], ["lint", "typecheck", "test", "build"]],
+    decision = "allow",
+    justification = "Lint, tipos, testes e build de um app.",
+    match = ["pnpm --filter api test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["api", "web", "backoffice"], "exec", "vitest", "run"],
+    decision = "allow",
+    justification = "Um arquivo de teste de um app.",
+    match = ["pnpm --filter web exec vitest run src/App.test.tsx"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "format:check"],
+    decision = "allow",
+    justification = "Conferência de formatação.",
+    match = ["pnpm format:check"],
+)
+
+# Instalar, remover ou atualizar pacotes muda o lockfile e roda código de terceiros
+prefix_rule(
+    pattern = ["pnpm", ["install", "add", "remove", "update", "dlx"]],
+    decision = "prompt",
+    justification = "Instala ou altera dependências: confirme com o usuário.",
+    match = ["pnpm install", "pnpm add -D x"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["api", "web", "backoffice"], ["add", "remove"]],
+    decision = "prompt",
+    justification = "Instala ou altera dependências: confirme com o usuário.",
+    match = ["pnpm --filter api add pg"],
+)
