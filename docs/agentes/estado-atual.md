@@ -14,6 +14,7 @@ Regras deste arquivo:
 - SPEC-008 (loja e permissões) implementada, menos os CA-2 a CA-4, que dependem das vendas e do estoque (SPEC-003 e SPEC-004): as configurações já são gravadas, mas ainda não têm efeito. Sem plano (SPEC-010), não há limite de lojas nem de usuários. A tela de usuários ainda não muda as lojas de um operador já cadastrado (a API aceita `storeIds` no `PATCH /users/:id`).
 - O web ainda não tem roteamento: o `App.tsx` alterna entre login, troca de senha, sem acesso e a área de trabalho, e o menu troca o módulo em estado. A biblioteca de rotas entra quando um módulo precisar de endereço próprio (link ou voltar do navegador).
 - shadcn/ui e TanStack Table ainda não estão instalados (frontends): entram com a primeira tela que os usar. O backoffice ainda não tem login (SPEC-009).
-- O usuário de login da API em produção é criado à mão por quem administra o banco (`database/README.md`); ainda não há roteiro de deploy.
-- Em produção, o web e a API precisam ficar na mesma origem (o Vite faz isso em desenvolvimento, com o proxy `/api`), porque o cookie de refresh é `SameSite=Strict` no caminho `/auth`.
+- Há um ambiente de homologação no servidor do dono (`deploy/`, roteiro em `deploy/README.md`): Docker Compose com o túnel da Cloudflare, publicado a cada merge na `develop` com `deploy/publicar.sh`. Produção ainda não tem roteiro.
+- Na homologação, a empresa, a loja e o primeiro administrador são criados pelo comando `criar-empresa` (`apps/api/src/cli/`), até o painel da SPEC-009.
+- O web e a API ficam na mesma origem (o Vite faz isso em desenvolvimento e o nginx do web na homologação, com o prefixo `/api`), porque o cookie de refresh é `SameSite=Strict` no caminho `/auth`.
 - A seção "Versões" do AGENTS.md ainda está para preencher.

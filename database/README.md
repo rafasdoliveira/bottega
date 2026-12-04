@@ -16,7 +16,7 @@ Scripts SQL do schema, dos papéis e das políticas de RLS, aplicados em ordem (
 | `bottega_auth` | não | Dono das funções `auth_find_login` e `auth_find_refresh_token`, que acham o usuário e o refresh token antes de o tenant ser conhecido; lê só as tabelas que elas consultam |
 | Usuário da API (`API_DB_USER`) | sim | Com quem a API conecta: membro de `bottega_api`, sem `BYPASSRLS` e sem ser dono de nada |
 
-Em produção, quem administra o banco cria o usuário da API (`CREATE ROLE <usuario> LOGIN PASSWORD '...' IN ROLE bottega_api`).
+Na homologação (`deploy/`), o serviço `banco-atualizado` aplica a cada publicação só os scripts ainda não aplicados, registrados na tabela `scripts_aplicados`, e cria o usuário da API. Em produção, quem administra o banco cria o usuário da API (`CREATE ROLE <usuario> LOGIN PASSWORD '...' IN ROLE bottega_api`).
 
 ## Banco local
 
