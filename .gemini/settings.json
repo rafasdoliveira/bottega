@@ -14,7 +14,14 @@
   },
   "tools": {
     "exclude": [
-      "run_shell_command(git push)",
+      "run_shell_command(git push --force)",
+      "run_shell_command(git push -f)",
+      "run_shell_command(git push --mirror)",
+      "run_shell_command(git push --all)",
+      "run_shell_command(git push --delete)",
+      "run_shell_command(git push --no-verify)",
+      "run_shell_command(git push origin main)",
+      "run_shell_command(git push origin develop)",
       "run_shell_command(git reset --hard)",
       "run_shell_command(git clean)",
       "run_shell_command(rm -rf)",

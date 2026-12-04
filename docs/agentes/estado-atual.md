@@ -10,5 +10,7 @@ Regras deste arquivo:
 
 ## Projeto
 
-- Ainda não há código nem banco: as specs SPEC-001 a SPEC-011 estão em rascunho, e os ADRs 006 a 012 foram aceitos em 2026-12-03. Stack, estrutura e comandos do AGENTS.md seguem o ADR-006; os comandos ainda são previstos, a confirmar quando o workspace for criado.
-- As seções "Convenções de código", "Testes", "Verificação" e "Versões" do AGENTS.md e as permissões dos comandos do pnpm nas três ferramentas ficam para preencher com o primeiro código.
+- O workspace tem só a base dos três apps (#14): a API responde `GET /health`, e o web e o backoffice exibem uma tela inicial. Nenhuma funcionalidade nem tabela existe ainda; o schema começa na SPEC-001.
+- As seções "Convenções de código" (idioma dos nomes, padrões de erro e de validação) e "Versões" do AGENTS.md ficam para preencher com a primeira funcionalidade (SPEC-001).
+- TanStack Query e Table, Axios, React Hook Form, Zod e shadcn/ui (frontends) e `pg` e `class-validator` (API) ainda não estão instalados: entram com a primeira funcionalidade que os usar (ADR-006).
+- A subida do PostgreSQL pelo `docker-compose.yml` foi validada só na sintaxe (`docker compose config`), sem o Docker rodando.
