@@ -13,12 +13,17 @@
 # DENY
 # =====================================================================
 
+# Push de branch de trabalho é liberado com confirmação (ADR-013). Continuam proibidos: push
+# sem branch explícita (`git push`, `git push origin`, `HEAD`), force push (--force*, flags
+# curtas com f, refspec com +), --mirror, --all, --delete/-d, --no-verify e push na main ou
+# na develop (inclusive refs/heads/...). Sem ^ e com " como fim alternativo: a regex casa
+# tanto o comando puro quanto o JSON dos argumentos.
 [[rule]]
 toolName = "run_shell_command"
-commandPrefix = "git push"
+commandRegex = 'git\s+push(\s*($|")|\s+origin\s*($|")|.*\s(--force\S*|--mirror|--delete|--all|--no-verify|-[a-zA-Z]*[fd][a-zA-Z]*)(\s|$|")|.*\s\+\S|.*\s(\S*[:/])?(main|develop|HEAD)(\s|$|"))'
 decision = "deny"
 priority = 900
-denyMessage = "Push é proibido. Informe ao usuário o comando para ele executar manualmente."
+denyMessage = "Force push, remoção de branch e push na main ou na develop são proibidos (ADR-013)."
 
 [[rule]]
 toolName = "run_shell_command"
@@ -57,6 +62,12 @@ denyMessage = "Arquivos .env, chaves e logs/ não podem ser lidos nem alterados.
 [[rule]]
 toolName = "run_shell_command"
 commandPrefix = "git commit"
+decision = "ask_user"
+priority = 500
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = "git push"
 decision = "ask_user"
 priority = 500
 
