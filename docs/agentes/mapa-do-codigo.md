@@ -41,6 +41,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `docker-compose.test.yml`   | PostgreSQL dos testes da API (porta 55432, em memória, credenciais fictícias)     |
 | `database/`                 | Scripts SQL numerados do schema, papéis e RLS; regras no `README.md` da pasta    |
 | `database/001-tenants-usuarios-e-sessoes.sql` | Tenants, lojas, usuários, vínculos e refresh tokens, com RLS e funções de login (SPEC-001) |
+| `database/002-lojas-configuracoes-e-usuarios.sql` | Dados da loja, `store_settings` e permissões de cadastro de lojas e usuários (SPEC-008) |
 | `database/local/iniciar-banco.sh` | Só no banco local: aplica os scripts e cria o usuário da API (`API_DB_USER`)    |
 
 ### `apps/api` (NestJS)
@@ -53,11 +54,14 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/common/health/`        | `GET /health`, para conferir se a API está no ar                                 |
 | `src/common/config/`        | Variáveis de ambiente da API (`DATABASE_URL`, `JWT_SECRET`)                       |
 | `src/common/database/`      | Pool do `pg` e `Database`: transação com `app.tenant_id` e `app.store_id` (ADR-008) |
-| `src/common/auth/`          | JWT de acesso (`TokenDeAcessoGuard`), `@Publica()` e `@SessaoAtual()`             |
-| `src/common/tenant/`        | `TenantContextInterceptor` (vínculo, status do tenant, loja) e `@RequerLoja()`     |
+| `src/common/auth/`          | JWT de acesso (`TokenDeAcessoGuard`), `@Publica()`, `@SessaoAtual()`, `@Papeis()` e `@AceitaSenhaProvisoria()` |
+| `src/common/senha/`         | Política de senha e geração da senha provisória (SPEC-008)                        |
+| `src/common/validacao/`     | Validação de CNPJ (`@IsCnpj()`) e `@PodeFaltar()` (campo opcional que não aceita `null`) |
+| `src/common/tenant/`        | `TenantContextInterceptor` (vínculo, status do tenant, senha provisória, papel, loja) e `@RequerLoja()` |
 | `src/common/errors/`        | Corpo de erro do ADR-011 e erro 400 com os campos inválidos                       |
-| `src/auth/`                 | `/auth/login`, `refresh`, `logout` e `me` (SPEC-001, ADR-007)                     |
-| `src/stores/`               | `GET /stores/:id` (SPEC-001)                                                      |
+| `src/auth/`                 | `/auth/login`, `refresh`, `logout`, `me` (SPEC-001, ADR-007) e `change-password` (SPEC-008) |
+| `src/stores/`               | `GET /stores/:id` (SPEC-001); criar e alterar loja e configurações (SPEC-008)     |
+| `src/users/`                | Usuários do tenant: listar, cadastrar, alterar e gerar senha provisória (SPEC-008) |
 | `src/test/`                 | Banco dos testes (`banco.global-setup.ts`), `criarApp` e os dados de teste         |
 | `nest-cli.json`             | Configuração do `nest build` e do `nest start`                                   |
 | `tsconfig.build.json`       | TypeScript do build, sem os arquivos de teste                                    |
@@ -69,7 +73,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | --------------------------- | -------------------------------------------------------------------------------- |
 | `index.html`                | Página que carrega o `src/main.tsx`                                              |
 | `src/main.tsx`              | Monta o React no `#root`                                                         |
-| `src/App.tsx`               | Tela inicial; no web, alterna entre login, sem acesso e a empresa com a loja       |
+| `src/App.tsx`               | Tela inicial; no web, alterna entre login, troca de senha, sem acesso e a área de trabalho com o menu |
 | `src/index.css`             | Entrada do Tailwind                                                              |
 | `src/test/setup.ts`         | Matchers do `jest-dom` para os testes                                            |
 | `vite.config.ts`            | Vite, Tailwind e Vitest (jsdom); porta 5173 no web e 5174 no backoffice; no web, o proxy `/api` para a API local |
@@ -79,6 +83,11 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho                     | O que é                                                                          |
 | --------------------------- | -------------------------------------------------------------------------------- |
 | `src/shared/api/client.ts`  | Axios com o token em memória, `X-Store-Id` e renovação no `401` (ADR-007)          |
-| `src/auth/`                 | Tela de login e chamadas de `/auth` (SPEC-001)                                     |
+| `src/auth/`                 | Telas de login e de troca de senha e chamadas de `/auth` (SPEC-001, SPEC-008)      |
+| `src/shared/formularios/`   | `Campo` e `aplicarErrosDoServidor` (erros por campo do ADR-011 no formulário)     |
+| `src/shared/layout/menu.ts` | Módulos do menu por papel (SPEC-008)                                              |
+| `src/stores/`               | Telas de dados e configurações da loja e de nova loja (SPEC-008)                  |
+| `src/users/`                | Tela de usuários, com a senha provisória exibida uma vez (SPEC-008)               |
+| `src/test/renderizar.tsx`   | `renderizarComConsultas`: renderiza com o `QueryClient` dos testes               |
 | `src/test/http-falso.ts`    | `simularApi`: respostas fixas da API nos testes                                  |
 | `src/vite-env.d.ts`         | Tipos do Vite e da variável `VITE_API_URL`                                      |

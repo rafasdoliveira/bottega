@@ -10,8 +10,9 @@ Regras deste arquivo:
 
 ## Projeto
 
-- SPEC-001 (isolamento por cliente) implementada na API e no web, menos o CA-6, que espera as SPEC-008 e SPEC-009. Ainda não há cadastro de tenant, loja nem usuário pelas telas: os dados de teste entram direto no banco.
-- O web ainda não tem roteamento: o `App.tsx` alterna entre login, sem acesso e a tela inicial. A biblioteca de rotas entra com a primeira spec que tiver mais de uma tela.
+- SPEC-001 (isolamento por cliente) implementada na API e no web, menos o CA-6, que espera a SPEC-009 (cadastro do cliente). Ainda não há cadastro de tenant pelo painel: o tenant e o primeiro administrador entram direto no banco.
+- SPEC-008 (loja e permissões) implementada, menos os CA-2 a CA-4, que dependem das vendas e do estoque (SPEC-003 e SPEC-004): as configurações já são gravadas, mas ainda não têm efeito. Sem plano (SPEC-010), não há limite de lojas nem de usuários. A tela de usuários ainda não muda as lojas de um operador já cadastrado (a API aceita `storeIds` no `PATCH /users/:id`).
+- O web ainda não tem roteamento: o `App.tsx` alterna entre login, troca de senha, sem acesso e a área de trabalho, e o menu troca o módulo em estado. A biblioteca de rotas entra quando um módulo precisar de endereço próprio (link ou voltar do navegador).
 - shadcn/ui e TanStack Table ainda não estão instalados (frontends): entram com a primeira tela que os usar. O backoffice ainda não tem login (SPEC-009).
 - O usuário de login da API em produção é criado à mão por quem administra o banco (`database/README.md`); ainda não há roteiro de deploy.
 - Em produção, o web e a API precisam ficar na mesma origem (o Vite faz isso em desenvolvimento, com o proxy `/api`), porque o cookie de refresh é `SameSite=Strict` no caminho `/auth`.
