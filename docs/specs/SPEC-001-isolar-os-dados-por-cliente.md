@@ -3,7 +3,7 @@
 - **Situação:** aprovada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
-- **Issue:** —
+- **Issue:** #16
 - **Tipo:** feat
 - **Área:** plataforma / autenticação / multi-tenant (API e web)
 - **Origem:** conversa de definição do produto (2026-12-03)
@@ -94,3 +94,33 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `16-isolar-os-dados-por-cliente`. Schema em `database/001-tenants-usuarios-e-sessoes.sql`; os testes da API rodam contra o PostgreSQL de `docker-compose.test.yml`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/auth/auth.controller.test.ts` | ✅ |
+| CA-2 | `apps/api/src/stores/stores.controller.test.ts` | ✅ |
+| CA-3 | API: `apps/api/src/common/tenant/tenant-context.test.ts`; tela: `apps/web/src/App.test.tsx` | ✅ |
+| CA-4 | API: `apps/api/src/common/tenant/tenant-context.test.ts` (loja selecionada na transação e loja não vinculada); tela: `apps/web/src/App.test.tsx` (cabeçalho da loja selecionada) | ✅ |
+| CA-5 | `apps/api/src/auth/auth.controller.test.ts` | ✅ |
+| CA-6 | — | ⏸ depende do cadastro do tenant (SPEC-009) e da troca da senha provisória (SPEC-008) |
+| CA-7 | `apps/api/src/common/tenant/tenant-context.test.ts` | ✅ |
+| CA-8 | API: `apps/api/src/common/tenant/tenant-context.test.ts`; tela: `apps/web/src/App.test.tsx` e `apps/web/src/shared/api/client.test.ts` | ✅ |
+| CA-9 | `apps/web/src/shared/api/client.test.ts` | ✅ |
+| CA-10 | `apps/api/src/auth/auth.controller.test.ts` | ✅ |
+| CA-11 | `apps/api/src/common/database/rls.test.ts` | ✅ |
+| CA-12 | `apps/api/src/common/database/rls.test.ts` | ✅ |
+| CA-13 | `apps/api/src/auth/auth.controller.test.ts` (reuso recusado e token da troca revogado) | ✅ |
+| CA-14 | `apps/api/src/auth/auth.controller.test.ts` | ✅ |
+| CA-15 | API: `apps/api/src/auth/auth.controller.test.ts`; tela: `apps/web/src/auth/LoginPage.test.tsx` | ✅ |
+
+Notas:
+
+- Os testes dos CA-1 a CA-5, CA-7, CA-9 a CA-13 e do CA-15 na tela foram conferidos por mutação: com a regra desligada no código, o teste do critério falha.
+- Login de usuário cujo tenant não está `active` responde `403` "Você não tem acesso a esta empresa"; a mensagem própria do tenant cancelado fica para a SPEC-009.
+- O CA-6 fica para depois das SPEC-008 e SPEC-009: a seleção automática da loja já existe (a tela abre na primeira loja autorizada), mas o fluxo do critério depende delas.
+- Dois `POST /auth/refresh` simultâneos com o mesmo token: a decisão de reuso é tomada dentro da transação, relendo o `used_at` depois do `UPDATE`, mas não há teste automático (os testes não conseguem forçar a corrida).
+- Além dos critérios, há testes para o token do painel (`aud: "platform"`) e sem assinatura recusados, o refresh com vínculo inativado, o `X-Store-Id` ausente em rota de loja, o `tenant_id` na query string, o hash da senha fora do alcance do papel da API e a limpeza da sessão anterior ao sair.

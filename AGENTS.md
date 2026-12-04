@@ -48,7 +48,7 @@ Rodam na raiz. Para um app só (`api`, `web` ou `backoffice`), use o filtro do p
 | -------------------------- | ---------------------------------- |
 | Instalar dependências      | `pnpm install`                     |
 | Rodar localmente           | `pnpm --filter <app> dev` (API na porta 3000, web na 5173, backoffice na 5174) |
-| Testes (execução única)    | `pnpm -r test` (`vitest run`)      |
+| Testes (execução única)    | `pnpm -r test` (`vitest run`); os da API precisam do banco de testes: `docker compose -f docker-compose.test.yml -p bottega-teste up -d` |
 | Um arquivo de teste        | `pnpm --filter <app> exec vitest run <arquivo>` |
 | Lint                       | `pnpm -r lint`                     |
 | Checagem de tipos          | `pnpm -r typecheck`                |
@@ -61,9 +61,12 @@ Rodam na raiz. Para um app só (`api`, `web` ou `backoffice`), use o filtro do p
 
 ## Convenções de código
 
-<!-- PREENCHER: nomes (idioma, caixa), padrões da linguagem e do framework, como tratar erros,
-onde ficam validações e chamadas externas. Prefira regras verificáveis ("componente nunca chama
-o cliente HTTP") a conselhos ("escreva código limpo"). -->
+- **Idioma:** nomes do código em português (`criarUsuario`, `emTransacao`); o contrato com o mundo de fora fica em inglês, como nas specs (rotas, campos JSON, tabelas e colunas). camelCase no TypeScript, snake_case no SQL
+- **API, rotas protegidas por padrão:** o `TokenDeAcessoGuard` confere o JWT e o `TenantContextInterceptor` abre a transação da requisição com o tenant e a loja, depois de conferir no banco o vínculo, o status do tenant e o `X-Store-Id`. Rota sem sessão leva `@Publica()`; rota que trabalha numa loja leva `@RequerLoja()`. A sessão chega ao controller por `@SessaoAtual()`
+- **API, banco:** o SQL fica no repositório do módulo (`*.repository.ts`), que usa `Database.transacao()` (a transação da requisição) ou recebe o `PoolClient`. Nada de `pool.query` direto fora de `common/database`, nem de filtrar tenant à mão no lugar da RLS: o filtro da API é a primeira barreira, a RLS a segunda (ADR-008)
+- **API, erros:** exceções do NestJS com a mensagem da spec, em pt-BR (`new ForbiddenException('Você não tem acesso a esta empresa')`); o `FiltroDeErros` monta o corpo do ADR-011. Validação de entrada por DTO com `class-validator`, com a mensagem de cada campo
+- **Frontends, HTTP:** toda chamada passa pelo `http` de `shared/api/client.ts`, que guarda o token só em memória, envia o `X-Store-Id` e renova a sessão no `401`. Componente não chama o Axios direto: usa as funções do `api.ts` do módulo. A mensagem de erro exibida é a da API (`mensagemDoErro`), sem reescrever
+- **Frontends, formulários:** React Hook Form com esquema do Zod; as mensagens dos campos seguem as da API
 
 Valem para qualquer stack:
 
@@ -82,8 +85,8 @@ Valem para qualquer stack:
 ## Testes
 
 - **Framework:** Vitest nos três apps. O teste fica ao lado do arquivo testado, com o sufixo `.test.ts` ou `.test.tsx`
-- **API:** `@nestjs/testing` monta o módulo e o `supertest` faz a requisição HTTP (ex.: `apps/api/src/common/health/health.controller.test.ts`). O Vitest da API usa o SWC (`unplugin-swc`) para emitir os metadados dos decorators
-- **Frontends:** Testing Library com jsdom; os matchers do `jest-dom` são carregados em `src/test/setup.ts`
+- **API:** `@nestjs/testing` monta o módulo e o `supertest` faz a requisição HTTP (ex.: `apps/api/src/common/health/health.controller.test.ts`). O Vitest da API usa o SWC (`unplugin-swc`) para emitir os metadados dos decorators. Os testes da API usam um PostgreSQL de verdade (`docker-compose.test.yml`), recriado a cada execução; `src/test/app.ts` sobe a API (`criarApp`, `entrar`) e `src/test/cenario.ts` grava os dados de teste (`criarTenant`, `criarLoja`, `criarUsuario`)
+- **Frontends:** Testing Library com jsdom; os matchers do `jest-dom` são carregados em `src/test/setup.ts`. A API é simulada por `simularApi` (`src/test/http-falso.ts`), que troca o transporte do Axios
 - **Mocks:** só na fronteira com o mundo externo (HTTP, banco, relógio), nunca nas funções internas
 
 - Comportamento novo ganha teste novo; bug corrigido ganha um teste que o reproduz, escrito antes da correção e visto falhando

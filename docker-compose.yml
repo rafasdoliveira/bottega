@@ -6,13 +6,16 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
       POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      API_DB_USER: ${API_DB_USER:?defina no .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?defina no .env}
     ports:
       # Só na própria máquina: o banco local não fica exposto na rede
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      # Na primeira subida (volume vazio), o PostgreSQL aplica os scripts em ordem alfabética
-      - ./database:/docker-entrypoint-initdb.d:ro
+      - ./database:/bottega/database:ro
+      # Na primeira subida (volume vazio), aplica os scripts de database/ e cria o usuário da API
+      - ./database/local/iniciar-banco.sh:/docker-entrypoint-initdb.d/iniciar-banco.sh:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
