@@ -70,6 +70,6 @@ Termine com um resumo curto contendo:
 - Decisões tomadas por conta própria e pontos que merecem atenção.
 - Se a mudança alterou arquitetura, estrutura ou convenções, o trecho do `AGENTS.md` ou de `docs/agentes/` atualizado no mesmo PR.
 - A issue (`#<N>`) e a branch da tarefa.
-- Próximos passos que dependem do usuário: commit, push e PR.
+- O link do PR aberto, ou o que ficou pendente do usuário.
 
-Só faça commit se o usuário pedir, no padrão `<tipo>(#<N>): <descrição>` e sem `Co-Authored-By` nem outra marca de agente de IA. Nunca faça push: entregue ao usuário os comandos do passo 6 do "Fluxo de trabalho" (`git push -u origin <branch>` e `gh pr create --base develop` com `Closes #<N>` no corpo, no modelo `.github/pull_request_template.md`), já preenchidos com a branch, o número da issue e o resumo. Se houver decisões relevantes, sugira registrá-las em comentário na issue.
+Só faça commit se o usuário pedir, no padrão `<tipo>(#<N>): <descrição>` e sem `Co-Authored-By` nem outra marca de agente de IA. Depois do commit, siga o passo 6 do "Fluxo de trabalho": envie a branch com `git push -u origin <N>-<slug>` (o nome explícito, nunca `HEAD` nem `git push` sem argumentos) e abra o PR com `gh pr create --base develop`, `Closes #<N>` no corpo e o modelo `.github/pull_request_template.md`, cada comando com confirmação do usuário (ADR-013). Nunca faça force push nem push na `main` ou na `develop`. Se houver decisões relevantes, sugira registrá-las em comentário na issue.
