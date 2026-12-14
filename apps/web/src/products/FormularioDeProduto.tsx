@@ -15,7 +15,12 @@ import { Input } from '@/shared/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/shared/ui/native-select'
 
 import { alterarProduto, criarProduto, type DadosDoProduto, type Produto } from './api'
-import { centavosParaTexto, milesimosParaTexto, paraCentavos, paraMilesimos } from './valores'
+import {
+  centavosParaTexto,
+  milesimosParaTexto,
+  paraCentavos,
+  paraMilesimos,
+} from '@/shared/formatacao/valores'
 
 const UNIDADES = [
   { valor: 'un', nome: 'Unidade (un)' },

@@ -177,6 +177,23 @@ describe('App, menu por papel', () => {
     expect(await screen.findByText('Nenhum produto cadastrado')).toBeInTheDocument()
   })
 
+  it('o item Estoque do menu abre o estoque da loja selecionada', async () => {
+    // Arrange
+    simularApi({
+      'GET /auth/me': { status: 200, data: perfil },
+      'GET /products': { status: 200, data: [] },
+    })
+    render(<App />)
+
+    // Act
+    await userEvent.click(await screen.findByRole('button', { name: 'Estoque' }))
+
+    // Assert
+    expect(
+      await screen.findByText('Saldo dos produtos nesta loja, com entradas e ajustes.'),
+    ).toBeInTheDocument()
+  })
+
   it('trocar de loja fecha o formulário de produto, que traz o estoque mínimo da loja anterior', async () => {
     // Arrange
     simularApi({

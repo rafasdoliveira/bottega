@@ -1,9 +1,9 @@
 # SPEC-003 · Controlar estoque e custo médio
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
-- **Issue:** —
+- **Issue:** #18
 - **Tipo:** feat
 - **Área:** estoque / movimentações / custos (API e web)
 - **Origem:** conversa de definição do produto (2026-12-03)
@@ -84,6 +84,39 @@ Representação dos valores (decidido em 2026-12-03, ADR-009):
 - O saldo é da empresa ou da loja? Decidido em 2026-12-03: da loja, em `product_stocks` (SPEC-002).
 - Como tratar o cancelamento de uma venda feita antes de entradas posteriores? Decidido em 2026-12-03: a quantidade volta como entrada com o custo histórico do item, recalculando a média ponderada (CA-17; a reversão em si é da SPEC-006).
 - Inventário entra? Decidido em 2026-12-03: não; correção de contagem é ajuste com motivo.
+
+## Implementação
+
+Branch `18-controlar-estoque-e-custo-medio`. Schema em `database/004-movimentacoes-de-estoque.sql`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-2 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-3 | `apps/api/src/stock/custo-medio.test.ts` | ✅ |
+| CA-4 | API: `apps/api/src/stock/stock.controller.test.ts`; tela: `apps/web/src/stock/EstoquePage.test.tsx` | ✅ |
+| CA-5 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-6 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-7 | `apps/web/src/stock/EstoquePage.test.tsx` | ✅ |
+| CA-8 | `apps/api/src/stock/stock.controller.test.ts` (duas requisições simultâneas contra o banco de testes) | ✅ |
+| CA-9 | `apps/api/src/stock/stock.controller.test.ts` (quantidade zero, quantidade negativa e custo negativo) | ✅ |
+| CA-10 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-11 | `apps/api/src/stock/custo-medio.test.ts` | ✅ |
+| CA-12 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-13 | `apps/api/src/stock/stock.controller.test.ts` | ✅ |
+| CA-14 | `apps/api/src/stock/stock.controller.test.ts` (entrada, ajuste e duas requisições simultâneas) | ✅ |
+| CA-15 | API: `apps/api/src/stock/stock.controller.test.ts`; tela: `apps/web/src/stock/EstoquePage.test.tsx` | ✅ |
+| CA-16 | `apps/api/src/stock/stock.controller.test.ts` (loja com estoque negativo ligado) | ✅ |
+| CA-17 | `apps/api/src/stock/custo-medio.test.ts` | ✅ o custo médio pela função; o saldo de 12 un é conferido na devolução, que é da SPEC-006 |
+
+Notas:
+
+- A resposta de `POST /stock/entries`, de `POST /stock/adjustments` e de `GET /products/:id/stock-movements` é a movimentação: `type`, `quantity`, `totalCost` (só na entrada), `stockBefore`, `stockAfter`, `averageCost` (depois da movimentação), `reason`, `user` e `createdAt`, cada valor com o seu texto `*Formatted`. Para devolver isso no histórico e na repetição, `stock_movements` guarda também `total_cost` e `average_cost_after`.
+- Sem o cabeçalho `Idempotency-Key` (ou sem um UUID nele), a API responde `400` "Envie o cabeçalho Idempotency-Key com um UUID" (ADR-010).
+- O histórico (`GET /products/:id/stock-movements`) é só do administrador, porque mostra custos ("Quem usa"); o operador recebe `403`.
+- O produto com movimentações não pode ser excluído: `DELETE /products/:id` responde `422` "Produto com movimentações de estoque não pode ser excluído; inative-o". O livro é imutável e não pode perder linhas.
+- A loja entra no hash da requisição: a mesma chave com o mesmo corpo em outra loja responde `422`.
+- A tela guarda a chave de idempotência até a API responder: depois de uma falha de rede ou de servidor, a nova tentativa reenvia a mesma chave; depois de um `422` ou de um sucesso, a chave é renovada.
 
 ---
 

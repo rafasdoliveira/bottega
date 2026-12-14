@@ -45,6 +45,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `database/001-tenants-usuarios-e-sessoes.sql` | Tenants, lojas, usuários, vínculos e refresh tokens, com RLS e funções de login (SPEC-001) |
 | `database/002-lojas-configuracoes-e-usuarios.sql` | Dados da loja, `store_settings` e permissões de cadastro de lojas e usuários (SPEC-008) |
 | `database/003-produtos-e-categorias.sql` | Categorias, produtos, sequência de SKU e saldo, custo médio e mínimo por loja, com RLS e `unaccent` na busca (SPEC-002) |
+| `database/004-movimentacoes-de-estoque.sql` | Livro de movimentações de estoque (`stock_movements`), com a chave de idempotência, e a escrita do saldo e do custo médio (SPEC-003) |
 | `database/local/iniciar-banco.sh` | Só no banco local: aplica os scripts e cria o usuário da API (`API_DB_USER`)    |
 
 ### `apps/api` (NestJS)
@@ -62,11 +63,13 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/common/senha/`         | Política de senha e geração da senha provisória (SPEC-008)                        |
 | `src/common/validacao/`     | Validação de CNPJ (`@IsCnpj()`) e `@PodeFaltar()` (campo opcional que não aceita `null`) e `@FiltroOpcional()` (filtro vazio na query vale como ausente) |
 | `src/common/tenant/`        | `TenantContextInterceptor` (vínculo, status do tenant, senha provisória, papel, loja) e `@RequerLoja()` |
+| `src/common/idempotencia/`  | `@ChaveDeIdempotencia()` (cabeçalho `Idempotency-Key`), hash do corpo e a recusa da chave reaproveitada (ADR-010) |
 | `src/common/errors/`        | Corpo de erro do ADR-011 e erro 400 com os campos inválidos                       |
 | `src/auth/`                 | `/auth/login`, `refresh`, `logout`, `me` (SPEC-001, ADR-007) e `change-password` (SPEC-008) |
 | `src/stores/`               | `GET /stores/:id` (SPEC-001); criar e alterar loja e configurações (SPEC-008)     |
 | `src/categories/`           | Categorias do tenant: listar, cadastrar e renomear (SPEC-002)                     |
 | `src/products/`             | Produtos: listar com busca e saldo da loja, cadastrar com SKU gerado, alterar e excluir (SPEC-002) |
+| `src/stock/`                | Entradas, ajustes e histórico de estoque da loja, e a função única do custo médio (`custo-medio.ts`) (SPEC-003) |
 | `src/users/`                | Usuários do tenant: listar, cadastrar, alterar e gerar senha provisória (SPEC-008) |
 | `src/cli/`                  | `criar-empresa`: cadastra empresa, loja e administrador de demonstração          |
 | `src/test/`                 | Banco dos testes (`banco.global-setup.ts`), `criarApp` e os dados de teste         |
@@ -96,9 +99,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/shared/ui/`            | Componentes do shadcn/ui, gerados pelo CLI (`pnpm --filter web exec shadcn add <nome>`); não edite à mão sem motivo |
 | `src/shared/lib/utils.ts`   | `cn`, que junta as classes do Tailwind                                           |
 | `src/shared/hooks/`         | `useIsMobile`, usado pela barra lateral                                          |
+| `src/shared/api/idempotencia.ts` | `useChaveDeIdempotencia`: a mesma chave em cada nova tentativa de uma operação (ADR-010) |
 | `src/shared/formularios/`   | `Campo` (rótulo, controle e erro com o `Field` do shadcn), `Aviso` e `aplicarErrosDoServidor` (erros por campo do ADR-011) |
 | `src/shared/layout/`        | `BarraLateral` (bloco `sidebar-03`) e `menu.ts`, os módulos em grupos por papel (SPEC-008) |
-| `src/products/`             | Catálogo: listagem com busca, formulário de produto e conversão de preço e quantidade para inteiros (SPEC-002) |
+| `src/products/`             | Catálogo: listagem com busca e formulário de produto; `useProdutos` é o hook público, usado também pelo estoque (SPEC-002) |
+| `src/stock/`                | Tela de estoque: lista com saldo, formulários de entrada e ajuste e histórico do produto (SPEC-003) |
+| `src/shared/formatacao/`    | Conversão do texto digitado em centavos e milésimos (ADR-009) |
 | `src/categories/`           | Cartão de categorias e o hook `useCategorias`, usado pelo formulário de produto (SPEC-002) |
 | `src/stores/`               | Telas de dados e configurações da loja e de nova loja (SPEC-008)                  |
 | `src/users/`                | Tela de usuários, com a senha provisória exibida uma vez (SPEC-008)               |

@@ -10,6 +10,7 @@ import { DatabaseModule } from './common/database/database.js'
 import { HealthController } from './common/health/health.controller.js'
 import { TenantContextInterceptor } from './common/tenant/tenant-context.interceptor.js'
 import { ProductsModule } from './products/products.module.js'
+import { StockModule } from './stock/stock.module.js'
 import { StoresModule } from './stores/stores.module.js'
 import { UsersModule } from './users/users.module.js'
 
@@ -29,6 +30,7 @@ import { UsersModule } from './users/users.module.js'
     AuthModule,
     CategoriesModule,
     ProductsModule,
+    StockModule,
     StoresModule,
     UsersModule,
   ],

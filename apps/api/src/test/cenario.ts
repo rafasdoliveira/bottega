@@ -131,18 +131,27 @@ export async function criarCategoria(tenantId: string, nome = 'Categoria Fictíc
   })
 }
 
+/** Saldo em milésimos da unidade e custo médio em centésimos de centavo (ADR-009). */
 export async function definirSaldo(
   tenantId: string,
   storeId: string,
   productId: string,
   milesimos: number,
+  custoMedio = 0,
 ) {
   await comoAdmin((c) =>
     c.query(
-      `INSERT INTO product_stocks (tenant_id, store_id, product_id, current_stock)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (store_id, product_id) DO UPDATE SET current_stock = excluded.current_stock`,
-      [tenantId, storeId, productId, milesimos],
+      `INSERT INTO product_stocks (tenant_id, store_id, product_id, current_stock, average_cost)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (store_id, product_id)
+       DO UPDATE SET current_stock = excluded.current_stock, average_cost = excluded.average_cost`,
+      [tenantId, storeId, productId, milesimos, custoMedio],
     ),
+  )
+}
+
+export async function permitirEstoqueNegativo(storeId: string) {
+  await comoAdmin((c) =>
+    c.query('UPDATE store_settings SET allow_negative_stock = true WHERE store_id = $1', [storeId]),
   )
 }
