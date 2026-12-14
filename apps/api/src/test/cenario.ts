@@ -89,3 +89,60 @@ export async function inativarVinculo(userId: string) {
     c.query(`UPDATE tenant_users SET status = 'inactive' WHERE user_id = $1`, [userId]),
   )
 }
+
+interface NovoProduto {
+  tenantId: string
+  nome?: string
+  sku?: string
+  barcode?: string | null
+  unidade?: 'un' | 'kg' | 'L' | 'm'
+  preco?: number
+  status?: 'active' | 'inactive'
+  categoriaId?: string | null
+}
+
+export async function criarProduto({
+  tenantId,
+  nome = 'Produto Fictício',
+  sku = `SKU-${randomUUID().slice(0, 8)}`,
+  barcode = null,
+  unidade = 'un',
+  preco = 1000,
+  status = 'active',
+  categoriaId = null,
+}: NovoProduto) {
+  return comoAdmin(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      `INSERT INTO products (tenant_id, name, sku, barcode, unit, sale_price, status, category_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [tenantId, nome, sku, barcode, unidade, preco, status, categoriaId],
+    )
+    return rows[0]!.id
+  })
+}
+
+export async function criarCategoria(tenantId: string, nome = 'Categoria Fictícia') {
+  return comoAdmin(async (c) => {
+    const { rows } = await c.query<{ id: string }>(
+      'INSERT INTO categories (tenant_id, name) VALUES ($1, $2) RETURNING id',
+      [tenantId, nome],
+    )
+    return rows[0]!.id
+  })
+}
+
+export async function definirSaldo(
+  tenantId: string,
+  storeId: string,
+  productId: string,
+  milesimos: number,
+) {
+  await comoAdmin((c) =>
+    c.query(
+      `INSERT INTO product_stocks (tenant_id, store_id, product_id, current_stock)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (store_id, product_id) DO UPDATE SET current_stock = excluded.current_stock`,
+      [tenantId, storeId, productId, milesimos],
+    ),
+  )
+}

@@ -160,6 +160,52 @@ describe('App, menu por papel', () => {
     const menu = await screen.findByRole('navigation', { name: 'Módulos' })
     expect(within(menu).getAllByRole('button')).toHaveLength(8)
   })
+
+  it('o item Produtos do menu abre o catálogo da loja selecionada', async () => {
+    // Arrange
+    simularApi({
+      'GET /auth/me': { status: 200, data: perfil },
+      'GET /products': { status: 200, data: [] },
+      'GET /categories': { status: 200, data: [] },
+    })
+    render(<App />)
+
+    // Act
+    await userEvent.click(await screen.findByRole('button', { name: 'Produtos' }))
+
+    // Assert
+    expect(await screen.findByText('Nenhum produto cadastrado')).toBeInTheDocument()
+  })
+
+  it('trocar de loja fecha o formulário de produto, que traz o estoque mínimo da loja anterior', async () => {
+    // Arrange
+    simularApi({
+      'GET /auth/me': {
+        status: 200,
+        data: {
+          ...perfil,
+          stores: [
+            { id: 's1', name: 'Loja Centro' },
+            { id: 's2', name: 'Loja Norte' },
+          ],
+        },
+      },
+      'GET /products': { status: 200, data: [] },
+      'GET /categories': { status: 200, data: [] },
+    })
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Produtos' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cadastrar produto' }))
+    await screen.findByRole('heading', { name: 'Novo produto' })
+
+    // Act
+    await userEvent.selectOptions(screen.getByLabelText('Loja'), 'Loja Norte')
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Novo produto' })).not.toBeInTheDocument(),
+    )
+  })
 })
 
 describe('App, senha provisória', () => {
