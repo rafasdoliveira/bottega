@@ -51,3 +51,11 @@ export class FiltroDeErros implements ExceptionFilter {
     resposta.status(500).json({ statusCode: 500, message: 'Erro inesperado. Tente novamente.' })
   }
 }
+
+/** Erro 400 de um campo conferido fora do DTO, no mesmo formato da validação (ADR-011). */
+export function erroNoCampo(campo: string, mensagem: string) {
+  return new BadRequestException({
+    message: 'Confira os campos destacados',
+    fields: { [campo]: mensagem },
+  })
+}

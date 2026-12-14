@@ -3,7 +3,7 @@
 - **Situação:** aprovada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
-- **Issue:** —
+- **Issue:** #17
 - **Tipo:** feat
 - **Área:** catálogo / produtos / categorias (API e web)
 - **Origem:** conversa de definição do produto (2026-12-03)
@@ -81,6 +81,31 @@ Regras do cadastro:
 - O cadastro terá custo inicial? Decidido em 2026-12-03: não; o custo médio nasce na primeira entrada (SPEC-003).
 - A busca sem acento depende da extensão `unaccent` do PostgreSQL, criada no script SQL. Não bloqueia critérios.
 - Preços são valores em dinheiro: centavos inteiros, com o texto formatado vindo da API (ADR-009).
+
+## Implementação
+
+Branch `17-gerenciar-produtos-e-categorias`. Schema em `database/003-produtos-e-categorias.sql`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | API: `apps/api/src/products/products.controller.test.ts`; tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
+| CA-2 | API: `apps/api/src/products/products.controller.test.ts` (cadastro e edição); tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
+| CA-3 | API: `apps/api/src/products/products.controller.test.ts` (cadastro e edição); tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
+| CA-4 | `apps/api/src/products/products.controller.test.ts` | ✅ |
+| CA-5 | tela: `apps/web/src/products/ProdutosPage.test.tsx` | ⏸ a recusa na API espera a `sale_items` da SPEC-004; hoje o `DELETE /products/:id` exclui |
+| CA-6 | `apps/api/src/products/products.controller.test.ts` | ✅ |
+| CA-7 | API: `apps/api/src/products/products.controller.test.ts`; tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
+| CA-8 | `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
+| CA-9 | `apps/api/src/products/products.controller.test.ts` | ✅ |
+| CA-10 | API: `apps/api/src/categories/categories.controller.test.ts`; tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
+| CA-11 | `apps/api/src/products/products.controller.test.ts` | ✅ |
+| CA-12 | `apps/api/src/products/products.controller.test.ts` | ✅ |
+
+Notas:
+
+- O estoque mínimo (`minStock`) do cadastro e da edição é gravado na loja do `X-Store-Id`; trocar de loja fecha o formulário aberto.
+- Nos filtros de `GET /products`, parâmetro vazio (`?status=`) vale como ausente.
+- A tela do operador pede só os produtos ativos (`status=active`), como diz "Quem usa"; a API não restringe por papel, porque produto inativo não é dado sensível (decidido em 2026-12-14).
 
 ---
 

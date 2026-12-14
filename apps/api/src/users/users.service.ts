@@ -9,16 +9,13 @@ import { hash } from '@node-rs/argon2'
 import { isUUID } from 'class-validator'
 
 import type { Sessao } from '../common/auth/sessao.js'
+import { violouUnicidade } from '../common/database/erros-do-banco.js'
 import { gerarSenhaProvisoria } from '../common/senha/senha.js'
 import type { AlterarUsuarioDto, CriarUsuarioDto } from './dto/usuario.dto.js'
 import { UsersRepository } from './users.repository.js'
 
 export const MENSAGEM_UM_ADMINISTRADOR = 'A empresa precisa de pelo menos um administrador ativo'
 const MENSAGEM_EMAIL_EM_USO = 'Já existe um usuário com este e-mail'
-
-function violouUnicidade(erro: unknown) {
-  return typeof erro === 'object' && erro !== null && (erro as { code?: string }).code === '23505'
-}
 
 @Injectable()
 export class UsersService {

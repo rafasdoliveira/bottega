@@ -4,3 +4,8 @@ import { ValidateIf } from 'class-validator'
 export function PodeFaltar() {
   return ValidateIf((_objeto, valor) => valor !== undefined)
 }
+
+/** Filtro da query string: `?status=` chega como texto vazio, que vale como filtro ausente. */
+export function FiltroOpcional() {
+  return ValidateIf((_objeto, valor) => valor !== undefined && valor !== null && valor !== '')
+}
