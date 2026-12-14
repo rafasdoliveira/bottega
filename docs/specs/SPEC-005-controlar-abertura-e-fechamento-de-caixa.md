@@ -3,7 +3,7 @@
 - **Situação:** aprovada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
-- **Issue:** —
+- **Issue:** #20
 - **Tipo:** feat
 - **Área:** caixa / movimentações financeiras (API e web)
 - **Origem:** conversa de definição do produto (2026-12-03)
@@ -78,6 +78,38 @@ Regras do caixa (decidido em 2026-12-03):
 - O administrador poderá fechar o caixa de outro operador? Decidido em 2026-12-03: sim, gravando `closed_by` (CA-15); o operador só opera a própria sessão (CA-9).
 - O que fazer com caixa esquecido aberto de um dia para o outro? Decidido em 2026-12-03: sem fechamento automático; a tela avisa e leva ao fechamento (CA-13). A data e a hora usam o fuso da loja (SPEC-007).
 - Movimentações manuais exigem chave de idempotência? Decidido em 2026-12-03: sim, no mesmo padrão de `POST /sales` (ADR-010). Abrir caixa não exige: uma segunda abertura já recebe `409` (CA-2).
+
+## Implementação
+
+Branch `20-controlar-abertura-e-fechamento-de-caixa`. Schema em `database/005-sessoes-de-caixa.sql`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ |
+| CA-2 | API: `apps/api/src/cash-sessions/cash-sessions.controller.test.ts`; tela: `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ |
+| CA-3 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ (entrada e saída) |
+| CA-4 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ (zero e negativo) |
+| CA-5 | API: `apps/api/src/cash-sessions/cash-sessions.controller.test.ts`; tela: `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ valor inicial, vendas em dinheiro, entradas, saídas e esperado; ⏸ PIX e cartões, que vêm de `sale_payments` (SPEC-004): o resumo devolve 0 até lá |
+| CA-6 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ |
+| CA-7 | API: `apps/api/src/cash-sessions/cash-sessions.controller.test.ts`; tela: `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ |
+| CA-8 | `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ |
+| CA-9 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ (resumo e fechamento) |
+| CA-10 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ (histórico; `PATCH` e `DELETE` não existem; o banco recusa alterar a sessão fechada) |
+| CA-11 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ |
+| CA-12 | API: `apps/api/src/cash-sessions/cash-sessions.controller.test.ts`; tela: `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ |
+| CA-13 | API: `apps/api/src/cash-sessions/cash-sessions.controller.test.ts`; tela: `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ |
+| CA-14 | API: `apps/api/src/cash-sessions/cash-sessions.controller.test.ts`; tela: `apps/web/src/cash-sessions/CaixaPage.test.tsx` | ✅ |
+| CA-15 | `apps/api/src/cash-sessions/cash-sessions.controller.test.ts` | ✅ |
+
+Notas:
+
+- Os campos JSON da sessão são `openingAmount`, `countedAmount`, `expectedAmount` e `difference`, cada um com o seu `*Formatted`, mais `user`, `closedBy`, `openedAt` e `closedAt`. Para o aviso do CA-13, a sessão traz `openedAtFormatted` ("02/12 às 08:00") e `openedOnAnotherDay`, calculados no fuso da loja (`store_settings.timezone`).
+- O resumo (`GET /cash-sessions/:id/summary`) traz `openingAmount`, `cashSales`, `pixSales`, `creditCardSales`, `debitCardSales`, `manualEntries`, `manualWithdrawals`, `cashRefunds` e `expectedCash`, cada um com o seu `*Formatted`.
+- `cash_movements.type` aceita `entry` e `withdrawal` (manuais) e `sale` e `refund`, que a SPEC-004 e a SPEC-006 vão gravar. Nos testes, as vendas em dinheiro entram direto no banco.
+- `POST /cash-sessions/:id/movements` recebe `type` (`entry` ou `withdrawal`), `amount` (centavos) e `description`. Só quem abriu o caixa o movimenta; outro usuário, mesmo administrador, recebe `403`.
+- Sem caixa aberto, `GET /cash-sessions/current` responde `404` "Nenhum caixa aberto". Fechar um caixa já fechado responde `409` "Este caixa já está fechado" (estado já alcançado, ADR-011). O fechamento responde `200` com a sessão.
+- Além da API, o banco recusa alterar uma sessão fechada e gravar movimentação nela (triggers do `005-sessoes-de-caixa.sql`). O resumo de uma sessão fechada traz o esperado gravado no fechamento.
+- `GET /cash-sessions` aceita `from` e `to` (AAAA-MM-DD, dia de abertura no fuso da loja). O operador vê só as próprias sessões; o administrador, todas as da loja. A tela ainda não tem os filtros de data.
 
 ---
 

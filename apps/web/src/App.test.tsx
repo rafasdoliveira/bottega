@@ -177,6 +177,25 @@ describe('App, menu por papel', () => {
     expect(await screen.findByText('Nenhum produto cadastrado')).toBeInTheDocument()
   })
 
+  it('o item Caixa do menu abre o caixa da loja selecionada', async () => {
+    // Arrange
+    simularApi({
+      'GET /auth/me': { status: 200, data: perfil },
+      'GET /cash-sessions/current': {
+        status: 404,
+        data: { statusCode: 404, message: 'Nenhum caixa aberto' },
+      },
+      'GET /cash-sessions': { status: 200, data: [] },
+    })
+    render(<App />)
+
+    // Act
+    await userEvent.click(await screen.findByRole('button', { name: 'Caixa' }))
+
+    // Assert
+    expect(await screen.findByText('Nenhum caixa aberto')).toBeInTheDocument()
+  })
+
   it('o item Estoque do menu abre o estoque da loja selecionada', async () => {
     // Arrange
     simularApi({
