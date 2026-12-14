@@ -28,6 +28,7 @@ import { TooltipProvider } from '@/shared/ui/tooltip'
 import { buscarPerfil, MENSAGEM_TROCAR_SENHA, type Perfil, sair } from './auth/api'
 import { LoginPage } from './auth/LoginPage'
 import { TrocarSenhaPage } from './auth/TrocarSenhaPage'
+import { CaixaPage } from './cash-sessions/CaixaPage'
 import { ProdutosPage } from './products/ProdutosPage'
 import { EstoquePage } from './stock/EstoquePage'
 import { ConfiguracaoDaLojaPage } from './stores/ConfiguracaoDaLojaPage'
@@ -69,6 +70,9 @@ function AreaDeTrabalho({
   }
   if (atual.id === 'produtos' && storeId) {
     conteudo = <ProdutosPage key={storeId} storeId={storeId} papel={perfil.role} />
+  }
+  if (atual.id === 'caixa' && storeId) {
+    conteudo = <CaixaPage key={storeId} storeId={storeId} papel={perfil.role} />
   }
   if (atual.id === 'estoque' && storeId) conteudo = <EstoquePage key={storeId} storeId={storeId} />
   if (atual.id === 'usuarios') conteudo = <UsuariosPage lojas={perfil.stores} />

@@ -3,6 +3,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { JwtModule } from '@nestjs/jwt'
 
 import { AuthModule } from './auth/auth.module.js'
+import { CashSessionsModule } from './cash-sessions/cash-sessions.module.js'
 import { CategoriesModule } from './categories/categories.module.js'
 import { TokenDeAcessoGuard } from './common/auth/token-de-acesso.guard.js'
 import { API_CONFIG, type ApiConfig, ConfigModule } from './common/config/config.js'
@@ -28,6 +29,7 @@ import { UsersModule } from './users/users.module.js'
       }),
     }),
     AuthModule,
+    CashSessionsModule,
     CategoriesModule,
     ProductsModule,
     StockModule,
