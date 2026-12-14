@@ -8,7 +8,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | ---- | ------ | -------- | ----- |
 | [SPEC-001](SPEC-001-isolar-os-dados-por-cliente.md) | Isolar os dados por cliente | aprovada | #16 |
 | [SPEC-002](SPEC-002-gerenciar-produtos-e-categorias.md) | Gerenciar produtos e categorias | aprovada | #17 |
-| [SPEC-003](SPEC-003-controlar-estoque-e-custo-medio.md) | Controlar estoque e custo médio | aprovada | — |
+| [SPEC-003](SPEC-003-controlar-estoque-e-custo-medio.md) | Controlar estoque e custo médio | implementada | #18 |
 | [SPEC-004](SPEC-004-realizar-vendas-no-pdv.md) | Realizar vendas no PDV | aprovada | — |
 | [SPEC-005](SPEC-005-controlar-abertura-e-fechamento-de-caixa.md) | Controlar abertura e fechamento de caixa | aprovada | — |
 | [SPEC-006](SPEC-006-consultar-e-cancelar-vendas.md) | Consultar e cancelar vendas | aprovada | — |

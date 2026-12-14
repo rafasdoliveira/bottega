@@ -1,9 +1,14 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common'
 import { isUUID } from 'class-validator'
 
 import { CategoriesService } from '../categories/categories.service.js'
 import type { Sessao } from '../common/auth/sessao.js'
-import { violouUnicidade } from '../common/database/erros-do-banco.js'
+import { violouChaveEstrangeira, violouUnicidade } from '../common/database/erros-do-banco.js'
 import { erroNoCampo } from '../common/errors/filtro-de-erros.js'
 import type { Unidade } from '../common/formatacao/formatacao.js'
 import type { AlterarProdutoDto, CriarProdutoDto, FiltroDeProdutosDto } from './dto/produto.dto.js'
@@ -100,7 +105,18 @@ export class ProductsService {
 
   async excluir(id: string) {
     // PENDENTE: recusar com 422 o produto com sale_items quando a SPEC-004 criar a tabela (CA-5)
-    const excluido = isUUID(id) && (await this.produtos.excluir(id))
+    let excluido: boolean
+    try {
+      excluido = isUUID(id) && (await this.produtos.excluir(id))
+    } catch (erro) {
+      // O livro de movimentações é imutável (SPEC-003): o produto com histórico só é inativado
+      if (violouChaveEstrangeira(erro, 'stock_movements_product_fkey')) {
+        throw new UnprocessableEntityException(
+          'Produto com movimentações de estoque não pode ser excluído; inative-o',
+        )
+      }
+      throw erro
+    }
     if (!excluido) throw new NotFoundException(MENSAGEM_NAO_ENCONTRADO)
   }
 

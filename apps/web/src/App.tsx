@@ -29,6 +29,7 @@ import { buscarPerfil, MENSAGEM_TROCAR_SENHA, type Perfil, sair } from './auth/a
 import { LoginPage } from './auth/LoginPage'
 import { TrocarSenhaPage } from './auth/TrocarSenhaPage'
 import { ProdutosPage } from './products/ProdutosPage'
+import { EstoquePage } from './stock/EstoquePage'
 import { ConfiguracaoDaLojaPage } from './stores/ConfiguracaoDaLojaPage'
 import { NovaLoja } from './stores/NovaLoja'
 import { UsuariosPage } from './users/UsuariosPage'
@@ -69,6 +70,7 @@ function AreaDeTrabalho({
   if (atual.id === 'produtos' && storeId) {
     conteudo = <ProdutosPage key={storeId} storeId={storeId} papel={perfil.role} />
   }
+  if (atual.id === 'estoque' && storeId) conteudo = <EstoquePage key={storeId} storeId={storeId} />
   if (atual.id === 'usuarios') conteudo = <UsuariosPage lojas={perfil.stores} />
 
   return (

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useDeferredValue, useState } from 'react'
 
 import type { Perfil } from '../auth/api'
@@ -24,8 +24,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { Input } from '@/shared/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { alterarProduto, excluirProduto, listarProdutos, type Produto } from './api'
+import { alterarProduto, excluirProduto, type Produto } from './api'
 import { FormularioDeProduto } from './FormularioDeProduto'
+import { useProdutos } from './useProdutos'
 
 type Edicao = { modo: 'novo' } | { modo: 'editar'; produto: Produto } | null
 
@@ -108,13 +109,8 @@ export function ProdutosPage({ storeId, papel }: { storeId: string; papel: Perfi
   const admin = papel === 'admin'
   const [busca, setBusca] = useState('')
   const termo = useDeferredValue(busca.trim())
-  // O saldo vem da loja selecionada: cada loja tem a sua lista em cache
-  const produtos = useQuery({
-    queryKey: ['produtos', storeId, termo, admin],
-    // O operador consulta só os ativos (SPEC-002, "Quem usa"); o administrador gerencia todos
-    queryFn: () => listarProdutos(termo, !admin),
-    placeholderData: keepPreviousData,
-  })
+  // O operador consulta só os ativos (SPEC-002, "Quem usa"); o administrador gerencia todos
+  const produtos = useProdutos(storeId, termo, !admin)
   const categorias = useCategorias(admin)
   const [edicao, setEdicao] = useState<Edicao>(null)
   const [aviso, setAviso] = useState<MensagemDeAviso | null>(null)
