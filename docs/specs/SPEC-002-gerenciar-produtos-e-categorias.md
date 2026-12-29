@@ -104,6 +104,7 @@ Branch `17-gerenciar-produtos-e-categorias`. Schema em `database/003-produtos-e-
 Notas:
 
 - O estoque mínimo (`minStock`) do cadastro e da edição é gravado na loja do `X-Store-Id`; trocar de loja fecha o formulário aberto.
+- Trocar a unidade para `un` responde `422` "A unidade não pode mudar para un: há loja com saldo ou estoque mínimo fracionado deste produto" quando alguma loja da empresa tiver quantidade não inteira (#38, decidido em 2026-12-14). O mínimo inteiro enviado na mesma edição vale para a loja selecionada. A troca trava o produto, e as entradas e ajustes de estoque esperam por ela.
 - Nos filtros de `GET /products`, parâmetro vazio (`?status=`) vale como ausente.
 - A tela do operador pede só os produtos ativos (`status=active`), como diz "Quem usa"; a API não restringe por papel, porque produto inativo não é dado sensível (decidido em 2026-12-14).
 

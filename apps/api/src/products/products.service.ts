@@ -79,10 +79,16 @@ export class ProductsService {
   }
 
   async alterar(sessao: Sessao, storeId: string, id: string, dados: AlterarProdutoDto) {
-    const atual = await this.buscar(storeId, id)
+    await this.buscar(storeId, id)
     if (dados.categoryId) await this.conferirCategoria(dados.categoryId)
-    const unidade = dados.unit ?? atual.unit
-    conferirEstoqueMinimo(dados.minStock ?? atual.minStock, unidade)
+    const unidadeAtual = await this.travarUnidade(id, 'alterar')
+    const unidade = dados.unit ?? unidadeAtual
+    conferirEstoqueMinimo(dados.minStock, unidade)
+    if (dados.minStock !== undefined) {
+      await this.produtos.definirEstoqueMinimo(sessao.tenantId, storeId, id, dados.minStock)
+    }
+    // Depois de gravar o mínimo: a mesma edição pode corrigir o da loja selecionada
+    if (unidade === 'un' && unidadeAtual !== 'un') await this.conferirQuantidadesInteiras(id)
 
     try {
       await this.produtos.alterar(id, {
@@ -97,10 +103,14 @@ export class ProductsService {
     } catch (erro) {
       throw conflitoDeCadastro(erro)
     }
-    if (dados.minStock !== undefined) {
-      await this.produtos.definirEstoqueMinimo(sessao.tenantId, storeId, id, dados.minStock)
-    }
     return this.buscar(storeId, id)
+  }
+
+  /** Unidade do produto, que não muda até o fim da transação de quem chamou. */
+  async travarUnidade(id: string, para: 'alterar' | 'movimentar') {
+    const unidade = await this.produtos.travarUnidade(id, para)
+    if (!unidade) throw new NotFoundException(MENSAGEM_NAO_ENCONTRADO)
+    return unidade
   }
 
   async excluir(id: string) {
@@ -118,6 +128,14 @@ export class ProductsService {
       throw erro
     }
     if (!excluido) throw new NotFoundException(MENSAGEM_NAO_ENCONTRADO)
+  }
+
+  private async conferirQuantidadesInteiras(id: string) {
+    if (await this.produtos.temQuantidadeFracionada(id)) {
+      throw new UnprocessableEntityException(
+        'A unidade não pode mudar para un: há loja com saldo ou estoque mínimo fracionado deste produto',
+      )
+    }
   }
 
   private async conferirCategoria(categoryId: string | null | undefined) {

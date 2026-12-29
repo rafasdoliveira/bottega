@@ -171,6 +171,29 @@ export class ProductsRepository {
       ])
   }
 
+  /**
+   * Trava o cadastro até o fim da transação: a troca de unidade espera as movimentações em
+   * andamento, e as novas esperam a troca. Entre si, as movimentações não se bloqueiam.
+   */
+  async travarUnidade(id: string, para: 'alterar' | 'movimentar') {
+    const trava = para === 'alterar' ? 'FOR NO KEY UPDATE' : 'FOR SHARE'
+    const { rows } = await this.db
+      .transacao()
+      .query<{ unit: Unidade }>(`SELECT unit FROM products WHERE id = $1 ${trava}`, [id])
+    return rows[0]?.unit
+  }
+
+  /** Saldo ou estoque mínimo que não é múltiplo de uma unidade inteira, em qualquer loja. */
+  async temQuantidadeFracionada(id: string) {
+    const { rowCount } = await this.db.transacao().query(
+      `SELECT 1 FROM product_stocks
+       WHERE product_id = $1 AND (current_stock % 1000 <> 0 OR min_stock % 1000 <> 0)
+       LIMIT 1`,
+      [id],
+    )
+    return (rowCount ?? 0) > 0
+  }
+
   async definirEstoqueMinimo(tenantId: string, storeId: string, productId: string, minimo: number) {
     await this.db.transacao().query(
       `INSERT INTO product_stocks (tenant_id, store_id, product_id, min_stock)

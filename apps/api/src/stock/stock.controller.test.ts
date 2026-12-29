@@ -12,6 +12,7 @@ import {
   criarTenant,
   criarUsuario,
   definirSaldo,
+  esperarTravaNoBanco,
   permitirEstoqueNegativo,
 } from '../test/cenario.js'
 
@@ -261,6 +262,29 @@ describe('estoque (SPEC-003)', () => {
       expect(resposta.body.message).toBe('Esta operação já foi registrada com outros dados')
       expect(await movimentacoes(produto)).toHaveLength(1)
       expect((await estoque(loja, produto)).saldo).toBe(2000)
+    })
+
+    it('a entrada fracionada espera a troca para un em andamento e é recusada', async () => {
+      // Arrange
+      const { tenantId, loja, admin } = await empresa()
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+
+      // Act
+      const resposta = await comoAdmin(async (troca) => {
+        await troca.query('BEGIN')
+        await troca.query(`UPDATE products SET unit = 'un' WHERE id = $1`, [produto])
+        const entrada = como(admin, loja)
+          .post('/stock/entries')
+          .send({ productId: produto, quantity: 1500, totalCost: 1000 })
+          .then((r) => r)
+        await esperarTravaNoBanco(troca)
+        await troca.query('COMMIT')
+        return entrada
+      })
+
+      // Assert
+      expect(resposta.status).toBe(400)
+      expect(await movimentacoes(produto)).toHaveLength(0)
     })
 
     it('CA-14 · duas requisições simultâneas com a mesma chave e o mesmo corpo gravam uma vez só', async () => {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { hash } from '@node-rs/argon2'
 import { Client } from 'pg'
-import { inject } from 'vitest'
+import { inject, vi } from 'vitest'
 
 export const SENHA_PADRAO = 'Senha@Teste1'
 
@@ -147,6 +147,37 @@ export async function definirSaldo(
        DO UPDATE SET current_stock = excluded.current_stock, average_cost = excluded.average_cost`,
       [tenantId, storeId, productId, milesimos, custoMedio],
     ),
+  )
+}
+
+/** Estoque mínimo em milésimos da unidade (ADR-009). */
+export async function definirEstoqueMinimo(
+  tenantId: string,
+  storeId: string,
+  productId: string,
+  milesimos: number,
+) {
+  await comoAdmin((c) =>
+    c.query(
+      `INSERT INTO product_stocks (tenant_id, store_id, product_id, min_stock)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (store_id, product_id) DO UPDATE SET min_stock = excluded.min_stock`,
+      [tenantId, storeId, productId, milesimos],
+    ),
+  )
+}
+
+/** Espera alguma transação ficar presa numa trava da conexão informada. */
+export async function esperarTravaNoBanco(client: Client) {
+  await vi.waitFor(
+    async () => {
+      const { rowCount } = await client.query(
+        // pg_locks, e não pg_stat_activity, que fica congelado na primeira leitura da transação
+        'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid))',
+      )
+      if (!rowCount) throw new Error('Nenhuma transação esperando a trava')
+    },
+    { timeout: 3000 },
   )
 }
 
