@@ -109,7 +109,7 @@ Notas:
 - `POST /cash-sessions/:id/movements` recebe `type` (`entry` ou `withdrawal`), `amount` (centavos) e `description`. Só quem abriu o caixa o movimenta; outro usuário, mesmo administrador, recebe `403`.
 - Sem caixa aberto, `GET /cash-sessions/current` responde `404` "Nenhum caixa aberto". Fechar um caixa já fechado responde `409` "Este caixa já está fechado" (estado já alcançado, ADR-011). O fechamento responde `200` com a sessão.
 - Além da API, o banco recusa alterar uma sessão fechada e gravar movimentação nela (triggers do `005-sessoes-de-caixa.sql`). O resumo de uma sessão fechada traz o esperado gravado no fechamento.
-- `GET /cash-sessions` aceita `from` e `to` (AAAA-MM-DD, dia de abertura no fuso da loja). O operador vê só as próprias sessões; o administrador, todas as da loja. A tela ainda não tem os filtros de data.
+- `GET /cash-sessions` aceita `from` e `to` (AAAA-MM-DD, dia de abertura no fuso da loja). O operador vê só as próprias sessões; o administrador, todas as da loja. A tela filtra pelas datas "De" e "Até" e abre com os últimos 30 dias, de hoje − 29 até hoje no fuso da loja (#37, decidido em 2026-12-14); com uma data vazia, ela não busca o histórico.
 
 ---
 

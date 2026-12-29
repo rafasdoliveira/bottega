@@ -107,9 +107,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/products/`             | Catálogo: listagem com busca e formulário de produto; `useProdutos` é o hook público, usado também pelo estoque (SPEC-002) |
 | `src/stock/`                | Tela de estoque: lista com saldo, formulários de entrada e ajuste e histórico do produto (SPEC-003) |
 | `src/shared/formatacao/`    | Conversão do texto digitado em centavos e milésimos (ADR-009) |
-| `src/cash-sessions/`        | Tela de caixa: abertura, entradas e saídas, fechamento com o resumo e histórico (SPEC-005) |
+| `src/cash-sessions/`        | Tela de caixa: abertura, entradas e saídas, fechamento com o resumo e histórico por período (SPEC-005) |
 | `src/categories/`           | Cartão de categorias e o hook `useCategorias`, usado pelo formulário de produto (SPEC-002) |
-| `src/stores/`               | Telas de dados e configurações da loja e de nova loja (SPEC-008)                  |
+| `src/stores/`               | Telas de dados e configurações da loja e de nova loja (SPEC-008); `useFusoDaLoja`, usado pelo caixa                  |
 | `src/users/`                | Tela de usuários, com a senha provisória exibida uma vez (SPEC-008)               |
 | `Dockerfile`                | Imagem do web: build do Vite servido pelo nginx (contexto: raiz do repositório)   |
 | `src/test/renderizar.tsx`   | `renderizarComConsultas`: renderiza com o `QueryClient` dos testes               |

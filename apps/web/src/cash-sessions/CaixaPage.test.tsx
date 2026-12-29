@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { simularApi } from '../test/http-falso'
 import { renderizarComConsultas } from '../test/renderizar'
@@ -71,6 +72,20 @@ function erro(status: number, message: string) {
   return { status, data: { statusCode: status, message } }
 }
 
+const lojaDeManaus = {
+  status: 200,
+  data: {
+    requireOpenCashSession: true,
+    allowNegativeStock: false,
+    operatorMaxDiscountPercent: 10,
+    timezone: 'America/Manaus',
+  },
+}
+
+function periodosPedidos(api: ReturnType<typeof simularApi>) {
+  return api.filter((r) => r.url === '/cash-sessions').map((r) => r.params as unknown)
+}
+
 async function registrarMovimentacao(tipo: 'Entrada' | 'Saída', valor: string) {
   await userEvent.selectOptions(await screen.findByLabelText('Tipo'), tipo)
   await userEvent.type(screen.getByLabelText('Valor (R$)'), valor)
@@ -79,6 +94,10 @@ async function registrarMovimentacao(tipo: 'Entrada' | 'Saída', valor: string) 
 }
 
 describe('CaixaPage', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('CA-8 · sem caixa aberto, exibe "Nenhum caixa aberto" e a ação "Abrir caixa"', async () => {
     // Arrange
     simularApi({
@@ -421,5 +440,198 @@ describe('CaixaPage', () => {
     expect(linha).toHaveTextContent('14/12 às 18:00')
     expect(linha).toHaveTextContent('R$ 150,00')
     expect(linha).toHaveTextContent('R$ 145,00')
+  })
+
+  describe('período do histórico', () => {
+    it('abre com os últimos 30 dias no fuso da loja', async () => {
+      // Arrange
+      // 02:30 de 15/12 em UTC ainda é 22:30 de 14/12 em Manaus
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T02:30:00Z') })
+      const api = simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': { status: 200, data: [fechada] },
+        'GET /stores/s1/settings': lojaDeManaus,
+      })
+
+      // Act
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="operator" />)
+
+      // Assert
+      await screen.findByText('-R$ 5,00')
+      expect(screen.getByLabelText('De')).toHaveValue('2026-11-15')
+      expect(screen.getByLabelText('Até')).toHaveValue('2026-12-14')
+      expect(periodosPedidos(api)).toEqual([{ from: '2026-11-15', to: '2026-12-14' }])
+    })
+
+    it('trocar as datas recarrega o histórico com o novo período', async () => {
+      // Arrange
+      const api = simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': (requisicao) => {
+          const { from, to } = requisicao.params as { from: string; to: string }
+          const escolhido = from === '2026-10-01' && to === '2026-10-31'
+          return { status: 200, data: escolhido ? [fechada] : [] }
+        },
+        'GET /stores/s1/settings': lojaDeManaus,
+      })
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="operator" />)
+      await screen.findByText('Nenhum caixa neste período')
+
+      // Act
+      fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-10-01' } })
+      fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-10-31' } })
+
+      // Assert
+      expect(await screen.findByText('-R$ 5,00')).toBeInTheDocument()
+      expect(periodosPedidos(api).at(-1)).toEqual({ from: '2026-10-01', to: '2026-10-31' })
+    })
+
+    it('período invertido mostra a mensagem da API no campo e mantém a tela', async () => {
+      // Arrange
+      const mensagem = 'Informe uma data final igual ou posterior à inicial'
+      simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': (requisicao) => {
+          const { from, to } = requisicao.params as { from: string; to: string }
+          if (from <= to) return { status: 200, data: [] }
+          return {
+            status: 400,
+            data: {
+              statusCode: 400,
+              message: 'Confira os campos destacados',
+              fields: { to: mensagem },
+            },
+          }
+        },
+        'GET /stores/s1/settings': lojaDeManaus,
+      })
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="operator" />)
+      await screen.findByText('Nenhum caixa neste período')
+
+      // Act
+      fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2020-01-01' } })
+
+      // Assert
+      await waitFor(() =>
+        expect(screen.getByLabelText('Até')).toHaveAccessibleDescription(mensagem),
+      )
+      expect(screen.getByRole('button', { name: 'Abrir caixa' })).toBeInTheDocument()
+    })
+
+    it('período recusado não é pedido de novo', async () => {
+      // Arrange
+      const api = simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': {
+          status: 400,
+          data: {
+            statusCode: 400,
+            message: 'Confira os campos destacados',
+            fields: { to: 'Data final inválida' },
+          },
+        },
+        'GET /stores/s1/settings': lojaDeManaus,
+      })
+
+      // Act
+      // Com as novas tentativas padrão ligadas, como no aplicativo
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <CaixaPage storeId="s1" papel="operator" />
+        </QueryClientProvider>,
+      )
+
+      // Assert
+      await waitFor(() =>
+        expect(screen.getByLabelText('Até')).toHaveAccessibleDescription('Data final inválida'),
+      )
+      expect(periodosPedidos(api)).toHaveLength(1)
+    })
+
+    it('com a tela aberta de um dia para o outro, voltar a ela inclui o novo dia', async () => {
+      // Arrange
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-14T15:00:00Z') })
+      const api = simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': { status: 200, data: [] },
+        'GET /stores/s1/settings': lojaDeManaus,
+      })
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="admin" />)
+      await screen.findByText('Nenhum caixa neste período')
+      vi.setSystemTime(new Date('2026-12-15T15:00:00Z'))
+
+      // Act
+      fireEvent(window, new Event('visibilitychange'))
+
+      // Assert
+      await waitFor(() => expect(screen.getByLabelText('Até')).toHaveValue('2026-12-15'))
+      await waitFor(() =>
+        expect(periodosPedidos(api).at(-1)).toEqual({ from: '2026-11-16', to: '2026-12-15' }),
+      )
+    })
+
+    it('sem conseguir o fuso da loja, usa o do aparelho e mantém as datas na tela', async () => {
+      // Arrange
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14, 12) })
+      const api = simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': { status: 200, data: [] },
+        'GET /stores/s1/settings': erro(500, 'Erro inesperado. Tente novamente.'),
+      })
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="operator" />)
+      const de = await screen.findByLabelText('De', undefined, { timeout: 3000 })
+      await screen.findByText('Nenhum caixa neste período')
+
+      // Act
+      fireEvent(window, new Event('visibilitychange'))
+
+      // Assert
+      await waitFor(() => expect(periodosPedidos(api).length).toBeGreaterThan(1))
+      expect(screen.getByLabelText('De')).toBe(de)
+      expect(periodosPedidos(api).at(-1)).toEqual({ from: '2026-11-15', to: '2026-12-14' })
+    })
+
+    it('abrir o caixa recarrega o histórico no mesmo período', async () => {
+      // Arrange
+      const api = simularApi({
+        'GET /cash-sessions/current': [semCaixa, { status: 200, data: aberta }],
+        'GET /cash-sessions': [
+          { status: 200, data: [] },
+          { status: 200, data: [aberta] },
+        ],
+        'GET /stores/s1/settings': lojaDeManaus,
+        'POST /cash-sessions': { status: 201, data: aberta },
+      })
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="operator" />)
+      await screen.findByText('Nenhum caixa neste período')
+      await userEvent.type(screen.getByLabelText('Valor inicial (R$)'), '100')
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+
+      // Assert
+      expect(await screen.findByText('Aberto')).toBeInTheDocument()
+      const consultas = api.filter((r) => r.url === '/cash-sessions' && r.method === 'get')
+      expect(consultas).toHaveLength(2)
+      expect(consultas[1]!.params).toEqual(consultas[0]!.params)
+    })
+
+    it('data apagada pede as duas datas, sem buscar o histórico inteiro', async () => {
+      // Arrange
+      const api = simularApi({
+        'GET /cash-sessions/current': semCaixa,
+        'GET /cash-sessions': { status: 200, data: [] },
+        'GET /stores/s1/settings': lojaDeManaus,
+      })
+      renderizarComConsultas(<CaixaPage storeId="s1" papel="operator" />)
+      await screen.findByText('Nenhum caixa neste período')
+
+      // Act
+      fireEvent.change(screen.getByLabelText('De'), { target: { value: '' } })
+
+      // Assert
+      expect(await screen.findByText('Informe as duas datas do período')).toBeInTheDocument()
+      expect(periodosPedidos(api)).toHaveLength(1)
+    })
   })
 })

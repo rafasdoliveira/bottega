@@ -2,15 +2,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import type { Perfil } from '../auth/api'
-import { mensagemDoErro, statusDoErro } from '@/shared/api/client'
+import { useFusoDaLoja } from '../stores/useFusoDaLoja'
+import { camposDoErro, mensagemDoErro, statusDoErro } from '@/shared/api/client'
 import { Aviso, type MensagemDeAviso } from '@/shared/formularios/Aviso'
+import { Campo } from '@/shared/formularios/Campo'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
+import { Input } from '@/shared/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
 import { abrirCaixa, buscarCaixaAtual, listarCaixas, type SessaoDeCaixa } from './api'
 import { Fechamento, FormularioDeAbertura, FormularioDeMovimentacao } from './FormulariosDoCaixa'
+import { type Periodo, periodoCompleto, ultimos30Dias } from './periodo'
 
 function Historico({
   caixas,
@@ -22,7 +26,7 @@ function Historico({
   aoFechar: (caixa: SessaoDeCaixa) => void
 }) {
   if (caixas.length === 0) {
-    return <p className="text-muted-foreground">Nenhum caixa registrado</p>
+    return <p className="text-muted-foreground">Nenhum caixa neste período</p>
   }
   return (
     <Table>
@@ -84,7 +88,20 @@ export function CaixaPage({ storeId, papel }: { storeId: string; papel: Perfil['
   const queryClient = useQueryClient()
   const admin = papel === 'admin'
   const atual = useQuery({ queryKey: ['caixa', storeId, 'atual'], queryFn: buscarCaixaAtual })
-  const historico = useQuery({ queryKey: ['caixa', storeId, 'historico'], queryFn: listarCaixas })
+  const fuso = useFusoDaLoja(storeId)
+  const [escolhido, setEscolhido] = useState<Periodo | null>(null)
+  // Recalculado enquanto ninguém escolhe as datas: a tela fica aberta de um dia para o outro.
+  // Se a loja não responder o fuso, vale o fuso do aparelho, para o histórico não ficar inacessível
+  const periodo = escolhido ?? ultimos30Dias(fuso.data)
+  const completo = periodoCompleto(periodo)
+  const historico = useQuery({
+    queryKey: ['caixa', storeId, 'historico', periodo],
+    queryFn: () => listarCaixas(periodo),
+    enabled: completo && fuso.isFetched,
+    // Período recusado não muda numa nova tentativa: a mensagem aparece na hora
+    retry: (falhas, falha) => statusDoErro(falha) !== 400 && falhas < 3,
+  })
+  const errosDoPeriodo = camposDoErro(historico.error)
   const [fechando, setFechando] = useState<SessaoDeCaixa | null>(null)
   const [aviso, setAviso] = useState<MensagemDeAviso | null>(null)
 
@@ -176,9 +193,30 @@ export function CaixaPage({ storeId, papel }: { storeId: string; papel: Perfil['
             {admin ? 'Caixas desta loja.' : 'Seus caixas nesta loja.'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          {historico.isPending && <p className="text-muted-foreground">Carregando…</p>}
-          {historico.isError && <Aviso texto={mensagemDoErro(historico.error)} tipo="erro" />}
+        <CardContent className="flex flex-col gap-4">
+          {fuso.isFetched && (
+            <div className="grid max-w-md gap-4 sm:grid-cols-2">
+              <Campo rotulo="De" erro={errosDoPeriodo?.from}>
+                <Input
+                  type="date"
+                  value={periodo.from}
+                  onChange={(evento) => setEscolhido({ ...periodo, from: evento.target.value })}
+                />
+              </Campo>
+              <Campo rotulo="Até" erro={errosDoPeriodo?.to}>
+                <Input
+                  type="date"
+                  value={periodo.to}
+                  onChange={(evento) => setEscolhido({ ...periodo, to: evento.target.value })}
+                />
+              </Campo>
+            </div>
+          )}
+          {!completo && <p className="text-muted-foreground">Informe as duas datas do período</p>}
+          {completo && historico.isPending && <p className="text-muted-foreground">Carregando…</p>}
+          {historico.isError && !errosDoPeriodo && (
+            <Aviso texto={mensagemDoErro(historico.error)} tipo="erro" />
+          )}
           {historico.data && (
             <Historico
               caixas={historico.data}
