@@ -10,7 +10,9 @@ import {
   criarProduto,
   criarTenant,
   criarUsuario,
+  definirEstoqueMinimo,
   definirSaldo,
+  esperarTravaNoBanco,
 } from '../test/cenario.js'
 
 async function produtoGravado(id: string) {
@@ -23,6 +25,15 @@ async function produtoGravado(id: string) {
   })
 }
 
+async function unidadeGravada(id: string) {
+  return comoAdmin(async (c) => {
+    const { rows } = await c.query<{ unit: string }>('SELECT unit FROM products WHERE id = $1', [
+      id,
+    ])
+    return rows[0]!.unit
+  })
+}
+
 async function quantosProdutos(tenantId: string) {
   return comoAdmin(async (c) => {
     const { rows } = await c.query<{ n: string }>(
@@ -32,6 +43,9 @@ async function quantosProdutos(tenantId: string) {
     return Number(rows[0]!.n)
   })
 }
+
+const MENSAGEM_TROCA_RECUSADA =
+  'A unidade não pode mudar para un: há loja com saldo ou estoque mínimo fracionado deste produto'
 
 describe('produtos (SPEC-002)', () => {
   let app: INestApplication
@@ -455,6 +469,147 @@ describe('produtos (SPEC-002)', () => {
         c.query('SELECT store_id, min_stock FROM product_stocks WHERE product_id = $1', [produto]),
       )
       expect(minimos.rows).toEqual([{ store_id: loja, min_stock: '2500' }])
+    })
+
+    it('trocar para un com saldo fracionado em outra loja responde 422 e mantém a unidade', async () => {
+      // Arrange
+      const { tenantId, loja: lojaA, admin } = await empresa()
+      const lojaB = await criarLoja(tenantId, 'Loja B')
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+      await definirSaldo(tenantId, lojaA, produto, 1500)
+
+      // Act
+      const resposta = await como(admin, lojaB).patch(`/products/${produto}`).send({ unit: 'un' })
+
+      // Assert
+      expect(resposta.status).toBe(422)
+      expect(resposta.body.message).toBe(MENSAGEM_TROCA_RECUSADA)
+      expect(await unidadeGravada(produto)).toBe('kg')
+    })
+
+    it('trocar para un com saldo negativo fracionado responde 422 e mantém a unidade', async () => {
+      // Arrange
+      const { tenantId, loja, admin } = await empresa()
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+      await definirSaldo(tenantId, loja, produto, -500)
+
+      // Act
+      const resposta = await como(admin, loja).patch(`/products/${produto}`).send({ unit: 'un' })
+
+      // Assert
+      expect(resposta.status).toBe(422)
+      expect(await unidadeGravada(produto)).toBe('kg')
+    })
+
+    it('trocar para un com estoque mínimo fracionado em outra loja responde 422 e nada é gravado', async () => {
+      // Arrange
+      const { tenantId, loja: lojaA, admin } = await empresa()
+      const lojaB = await criarLoja(tenantId, 'Loja B')
+      const produto = await criarProduto({ tenantId, nome: 'Original', unidade: 'kg' })
+      await definirEstoqueMinimo(tenantId, lojaA, produto, 2500)
+
+      // Act
+      const resposta = await como(admin, lojaB)
+        .patch(`/products/${produto}`)
+        .send({ name: 'Alterado', unit: 'un', minStock: 1000 })
+
+      // Assert
+      expect(resposta.status).toBe(422)
+      expect(resposta.body.message).toBe(MENSAGEM_TROCA_RECUSADA)
+      expect(await unidadeGravada(produto)).toBe('kg')
+      expect((await produtoGravado(produto)).name).toBe('Original')
+      const minimos = await comoAdmin((c) =>
+        c.query('SELECT store_id, min_stock FROM product_stocks WHERE product_id = $1', [produto]),
+      )
+      expect(minimos.rows).toEqual([{ store_id: lojaA, min_stock: '2500' }])
+    })
+
+    it('trocar para un com estoque mínimo fracionado na loja selecionada responde 422', async () => {
+      // Arrange
+      const { tenantId, loja, admin } = await empresa()
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+      await definirEstoqueMinimo(tenantId, loja, produto, 2500)
+
+      // Act
+      const resposta = await como(admin, loja).patch(`/products/${produto}`).send({ unit: 'un' })
+
+      // Assert
+      expect(resposta.status).toBe(422)
+      expect(await unidadeGravada(produto)).toBe('kg')
+    })
+
+    it('trocar para un corrigindo o mínimo da loja selecionada na mesma edição é aceito', async () => {
+      // Arrange
+      const { tenantId, loja, admin } = await empresa()
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+      await definirEstoqueMinimo(tenantId, loja, produto, 2500)
+
+      // Act
+      const resposta = await como(admin, loja)
+        .patch(`/products/${produto}`)
+        .send({ unit: 'un', minStock: 3000 })
+
+      // Assert
+      expect(resposta.status).toBe(200)
+      expect(resposta.body).toMatchObject({ unit: 'un', minStock: 3000 })
+    })
+
+    it('trocar para un com saldos e mínimos inteiros em todas as lojas é aceito', async () => {
+      // Arrange
+      const { tenantId, loja: lojaA, admin } = await empresa()
+      const lojaB = await criarLoja(tenantId, 'Loja B')
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+      await definirSaldo(tenantId, lojaA, produto, 2000)
+      await definirEstoqueMinimo(tenantId, lojaB, produto, 5000)
+
+      // Act
+      const resposta = await como(admin, lojaA).patch(`/products/${produto}`).send({ unit: 'un' })
+
+      // Assert
+      expect(resposta.status).toBe(200)
+      expect(resposta.body).toMatchObject({ unit: 'un', quantityFormatted: '2 un' })
+    })
+
+    it('trocar para uma unidade que aceita fração não confere os saldos', async () => {
+      // Arrange
+      const { tenantId, loja, admin } = await empresa()
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+      await definirSaldo(tenantId, loja, produto, 1500)
+
+      // Act
+      const resposta = await como(admin, loja).patch(`/products/${produto}`).send({ unit: 'L' })
+
+      // Assert
+      expect(resposta.status).toBe(200)
+      expect(await unidadeGravada(produto)).toBe('L')
+    })
+
+    it('a troca para un espera a entrada fracionada em andamento e é recusada', async () => {
+      // Arrange
+      const { tenantId, loja, admin } = await empresa()
+      const produto = await criarProduto({ tenantId, unidade: 'kg' })
+
+      // Act
+      const resposta = await comoAdmin(async (entrada) => {
+        await entrada.query('BEGIN')
+        await entrada.query('SELECT unit FROM products WHERE id = $1 FOR SHARE', [produto])
+        await entrada.query(
+          `INSERT INTO product_stocks (tenant_id, store_id, product_id, current_stock)
+           VALUES ($1, $2, $3, 1500)`,
+          [tenantId, loja, produto],
+        )
+        const troca = como(admin, loja)
+          .patch(`/products/${produto}`)
+          .send({ unit: 'un' })
+          .then((r) => r)
+        await esperarTravaNoBanco(entrada)
+        await entrada.query('COMMIT')
+        return troca
+      })
+
+      // Assert
+      expect(resposta.status).toBe(422)
+      expect(await unidadeGravada(produto)).toBe('kg')
     })
 
     it('CA-9 · operador recebe 403 ao editar e nada é gravado', async () => {

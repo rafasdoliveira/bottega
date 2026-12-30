@@ -59,7 +59,9 @@ export class StockService {
 
   private async registrar(sessao: Sessao, chave: string, operacao: Operacao): Promise<Resultado> {
     const storeId = sessao.storeId!
-    const produto = await this.produtos.buscar(storeId, operacao.productId)
+    await this.produtos.buscar(storeId, operacao.productId)
+    // Antes do saldo, na mesma ordem da troca de unidade, para as duas não se travarem
+    const unidade = await this.produtos.travarUnidade(operacao.productId, 'movimentar')
 
     const { saldo, custoMedio } = await this.estoque.travarSaldo(
       sessao.tenantId,
@@ -75,7 +77,7 @@ export class StockService {
       return { movimentacao: anterior.movimentacao, repetida: true }
     }
     // Depois da chave: a repetição responde como a original, mesmo que a unidade tenha mudado
-    if (produto.unit === 'un' && operacao.quantity % 1000 !== 0) {
+    if (unidade === 'un' && operacao.quantity % 1000 !== 0) {
       throw erroNoCampo(
         'quantity',
         'Informe uma quantidade inteira para produto vendido por unidade',
