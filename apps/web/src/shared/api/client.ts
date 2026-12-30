@@ -38,6 +38,12 @@ export function mensagemDoErro(erro: unknown) {
   return 'Não foi possível falar com o servidor. Tente novamente.'
 }
 
+/** Mensagem de cada campo recusado, no `fields` do erro 400 (ADR-011). */
+export function camposDoErro(erro: unknown) {
+  if (!(erro instanceof AxiosError)) return undefined
+  return (erro.response?.data as Partial<ErroDaApi> | undefined)?.fields
+}
+
 export function statusDoErro(erro: unknown) {
   return erro instanceof AxiosError ? erro.response?.status : undefined
 }

@@ -1,4 +1,5 @@
 import { http, statusDoErro } from '../shared/api/client'
+import type { Periodo } from './periodo'
 
 interface Pessoa {
   id: string
@@ -58,8 +59,9 @@ export async function buscarCaixaAtual() {
   }
 }
 
-export async function listarCaixas() {
-  return (await http.get<SessaoDeCaixa[]>('/cash-sessions')).data
+/** Caixas abertos no período, em dias da loja. */
+export async function listarCaixas({ from, to }: Periodo) {
+  return (await http.get<SessaoDeCaixa[]>('/cash-sessions', { params: { from, to } })).data
 }
 
 export async function abrirCaixa(openingAmount: number) {

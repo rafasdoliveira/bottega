@@ -185,6 +185,20 @@ describe('configuração da loja (SPEC-008)', () => {
       expect(resposta.body).toMatchObject({ address: null, phone: null })
     })
 
+    it('operador lê as configurações da loja em que está vinculado', async () => {
+      // Arrange
+      const loja = await criarLoja(tenantId, 'Loja do Operador')
+      const { email } = await criarUsuario({ tenantId, papel: 'operator', lojas: [loja] })
+      const { accessToken } = await entrar(app, email)
+
+      // Act
+      const resposta = await comToken(accessToken).get(`/stores/${loja}/settings`)
+
+      // Assert
+      expect(resposta.status).toBe(200)
+      expect(resposta.body.timezone).toBe('America/Sao_Paulo')
+    })
+
     it('CA-9 · operador sem vínculo com a loja recebe 403 ao acessar os dados dela', async () => {
       // Arrange
       const outraLoja = await criarLoja(tenantId, 'Loja Sem Vínculo')
