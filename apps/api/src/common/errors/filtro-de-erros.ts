@@ -15,11 +15,22 @@ interface CorpoDeErro {
   fields?: Record<string, string>
 }
 
+/** Mensagem do campo ou, em listas e objetos, a do primeiro campo inválido dentro dele. */
+function primeiraMensagem(erro: ValidationError): string | undefined {
+  const propria = Object.values(erro.constraints ?? {})[0]
+  if (propria) return propria
+  for (const filho of erro.children ?? []) {
+    const mensagem = primeiraMensagem(filho)
+    if (mensagem) return mensagem
+  }
+  return undefined
+}
+
 /** Erro 400 com a mensagem de cada campo inválido (ADR-011). */
 export function erroDeValidacao(erros: ValidationError[]) {
   const fields: Record<string, string> = {}
   for (const erro of erros) {
-    const mensagem = Object.values(erro.constraints ?? {})[0]
+    const mensagem = primeiraMensagem(erro)
     if (mensagem) fields[erro.property] = mensagem
   }
   return new BadRequestException({ message: 'Confira os campos destacados', fields })

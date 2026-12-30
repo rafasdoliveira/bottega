@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { listarMovimentacoes } from './api'
 import { FormularioDeAjuste, FormularioDeEntrada } from './FormulariosDeMovimentacao'
 
-const TIPOS = { entry: 'Entrada', adjustment: 'Ajuste' } as const
+const TIPOS = { entry: 'Entrada', adjustment: 'Ajuste', sale: 'Venda' } as const
 
 const dataEHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 

@@ -8,7 +8,7 @@ import {
   operacaoJaRegistrada,
 } from '../common/idempotencia/chave-de-idempotencia.js'
 import { ProductsService } from '../products/products.service.js'
-import { novoCustoMedio } from './custo-medio.js'
+import { custoMedioEmCentavos, novoCustoMedio } from './custo-medio.js'
 import type { AjusteDeEstoqueDto, EntradaDeEstoqueDto } from './dto/movimentacao.dto.js'
 import { type Movimentacao, StockRepository, type TipoDeMovimentacao } from './stock.repository.js'
 
@@ -18,11 +18,17 @@ export interface Resultado {
 }
 
 interface Operacao {
-  type: TipoDeMovimentacao
+  type: Exclude<TipoDeMovimentacao, 'sale'>
   productId: string
   quantity: number
   totalCost: number | null
   reason: string | null
+}
+
+interface ItemVendido {
+  productId: string
+  name: string
+  quantity: number
 }
 
 @Injectable()
@@ -50,6 +56,53 @@ export class StockService {
       totalCost: null,
       reason: dados.reason.trim(),
     })
+  }
+
+  /**
+   * Trava os saldos dos produtos até o fim da transação, na ordem recebida, e devolve o custo
+   * médio de cada um em centavos, como a venda o copia (SPEC-004 CA-9).
+   */
+  async travarSaldos(sessao: Sessao, productIds: string[]) {
+    const custos = new Map<string, number>()
+    for (const id of productIds) {
+      const { custoMedio } = await this.estoque.travarSaldo(sessao.tenantId, sessao.storeId!, id)
+      custos.set(id, custoMedioEmCentavos(custoMedio))
+    }
+    return custos
+  }
+
+  /** Baixa dos itens de uma venda, com os saldos já travados por `travarSaldos`. */
+  async baixarVenda(sessao: Sessao, saleId: string, itens: ItemVendido[]) {
+    const storeId = sessao.storeId!
+    const permiteNegativo = await this.estoque.permiteEstoqueNegativo(storeId)
+    for (const item of itens) {
+      // Relido a cada item: o mesmo produto pode aparecer em mais de uma linha da venda
+      const { saldo, custoMedio } = await this.estoque.travarSaldo(
+        sessao.tenantId,
+        storeId,
+        item.productId,
+      )
+      const saldoDepois = saldo - item.quantity
+      if (saldoDepois < 0 && !permiteNegativo) {
+        throw new UnprocessableEntityException(`Estoque insuficiente para ${item.name}`)
+      }
+      await this.estoque.registrar({
+        tenantId: sessao.tenantId,
+        storeId,
+        productId: item.productId,
+        userId: sessao.userId,
+        type: 'sale',
+        quantity: -item.quantity,
+        totalCost: null,
+        stockBefore: saldo,
+        stockAfter: saldoDepois,
+        averageCostAfter: custoMedio,
+        reason: null,
+        idempotencyKey: null,
+        requestHash: null,
+        saleId,
+      })
+    }
   }
 
   async listar(storeId: string, productId: string) {
@@ -115,6 +168,7 @@ export class StockService {
         reason: operacao.reason,
         idempotencyKey: chave,
         requestHash: hash,
+        saleId: null,
       })
     } catch (erro) {
       // A mesma chave, ao mesmo tempo, em outro produto ou loja: o hash difere, então é recusa

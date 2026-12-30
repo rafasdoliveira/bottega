@@ -3,7 +3,7 @@ import { http } from '../shared/api/client'
 export interface Movimentacao {
   id: string
   productId: string
-  type: 'entry' | 'adjustment'
+  type: 'entry' | 'adjustment' | 'sale'
   quantity: number
   quantityFormatted: string
   totalCost: number | null

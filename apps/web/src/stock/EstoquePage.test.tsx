@@ -85,6 +85,29 @@ describe('EstoquePage', () => {
     expect(linha).toHaveTextContent('Pessoa Fictícia')
   })
 
+  it('a baixa de uma venda aparece no histórico como "Venda"', async () => {
+    // Arrange
+    const baixa: Movimentacao = {
+      ...entrada,
+      type: 'sale',
+      quantity: -1000,
+      quantityFormatted: '-1 un',
+      totalCost: null,
+      totalCostFormatted: null,
+    }
+    simularApi({
+      'GET /products': { status: 200, data: [cafe] },
+      'GET /products/p1/stock-movements': { status: 200, data: [baixa] },
+    })
+
+    // Act
+    await abrirCafe()
+
+    // Assert
+    const linha = (await screen.findByText('Venda')).closest('tr')!
+    expect(linha).toHaveTextContent('-1 un')
+  })
+
   it('a entrada envia a quantidade em milésimos, o custo em centavos e uma chave de idempotência', async () => {
     // Arrange
     const api = simularApi({

@@ -114,13 +114,16 @@ export class ProductsService {
   }
 
   async excluir(id: string) {
-    // PENDENTE: recusar com 422 o produto com sale_items quando a SPEC-004 criar a tabela (CA-5)
     let excluido: boolean
     try {
       excluido = isUUID(id) && (await this.produtos.excluir(id))
     } catch (erro) {
       // O livro de movimentações é imutável (SPEC-003): o produto com histórico só é inativado
-      if (violouChaveEstrangeira(erro, 'stock_movements_product_fkey')) {
+      // Todo produto vendido tem os dois vínculos, e o banco acusa qualquer um deles primeiro
+      if (
+        violouChaveEstrangeira(erro, 'stock_movements_product_fkey') ||
+        violouChaveEstrangeira(erro, 'sale_items_product_fkey')
+      ) {
         throw new UnprocessableEntityException(
           'Produto com movimentações de estoque não pode ser excluído; inative-o',
         )

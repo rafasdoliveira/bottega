@@ -32,7 +32,7 @@ async function abrirSessao({
   })
 }
 
-/** Venda em dinheiro ou estorno gravados como a SPEC-004 e a SPEC-006 vão gravar. */
+/** Venda em dinheiro ou estorno gravados direto no banco, sem passar pela venda. */
 async function movimentoDeVenda(
   tenantId: string,
   sessaoId: string,
