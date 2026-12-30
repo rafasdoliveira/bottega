@@ -1,6 +1,6 @@
 # SPEC-008 · Configurar loja e permissões
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
 - **Issue:** #23
@@ -125,9 +125,9 @@ Branch `23-configurar-loja-e-permissoes`. Schema em `database/002-lojas-configur
 | Critério | Teste | Situação |
 | -------- | ----- | -------- |
 | CA-1 | API: `apps/api/src/stores/configuracao-da-loja.test.ts`; tela: `apps/web/src/stores/ConfiguracaoDaLojaPage.test.tsx` | ✅ |
-| CA-2 | — | ⏸ `POST /sales` nasce na SPEC-004; a configuração `requireOpenCashSession` já é gravada aqui |
-| CA-3 | `apps/api/src/stock/stock.controller.test.ts` (SPEC-003 CA-4 e o ajuste com estoque negativo ligado) | ✅ nos ajustes de estoque; ⏸ na venda, que nasce na SPEC-004 |
-| CA-4 | — | ⏸ o desconto nasce na SPEC-004; a configuração `operatorMaxDiscountPercent` já é gravada aqui |
+| CA-2 | `apps/api/src/sales/sales.controller.test.ts` (SPEC-004 CA-11) | ✅ |
+| CA-3 | `apps/api/src/stock/stock.controller.test.ts` (SPEC-003 CA-4 e o ajuste com estoque negativo ligado) e `apps/api/src/sales/sales.controller.test.ts` (SPEC-004 CA-8) | ✅ |
+| CA-4 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
 | CA-5 | menu: `apps/web/src/App.test.tsx`; API: `apps/api/src/users/users.controller.test.ts` (operador recebe 403 em rota de administrador) | ✅ menu e recusa por papel; o exemplo de `POST /stock/entries` é o CA-6 da SPEC-003 (`apps/api/src/stock/stock.controller.test.ts`) |
 | CA-6 | `apps/api/src/stores/configuracao-da-loja.test.ts` | ✅ |
 | CA-7 | API: `apps/api/src/stores/configuracao-da-loja.test.ts` e `apps/api/src/common/validacao/cnpj.test.ts`; tela: `apps/web/src/stores/ConfiguracaoDaLojaPage.test.tsx` | ✅ |

@@ -3,7 +3,7 @@
 - **Situação:** aprovada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
-- **Issue:** —
+- **Issue:** #19
 - **Tipo:** feat
 - **Área:** PDV / vendas / pagamentos (API e web)
 - **Origem:** conversa de definição do produto (2026-12-03)
@@ -88,6 +88,41 @@ Regras da venda (decidido em 2026-12-03):
 - Como é numerada a venda? Decidido em 2026-12-03: sequencial por loja, sem buracos, por contador travado na transação. As vendas de uma loja ficam em fila nesse ponto, o que não pesa no volume de um pequeno varejo.
 - Quais formas de pagamento? Decidido em 2026-12-03: dinheiro, PIX, cartão de crédito e cartão de débito.
 - Como a API guarda a chave de idempotência? Decidido em 2026-12-03: coluna `idempotency_key` em `sales`, com índice único por tenant, gravada na mesma transação da venda e sem expiração (ADR-010).
+
+## Implementação
+
+Branch `19-realizar-vendas-no-pdv`. Schema em `database/006-vendas.sql`. Por enquanto só a API; a tela do PDV vem depois.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | — | ⏸ a busca já existe em `GET /products` (SPEC-002 CA-4); falta a tela do PDV, na próxima etapa da #19 |
+| CA-2 | — | ⏸ tela do PDV, na próxima etapa da #19 |
+| CA-3 | — | ⏸ tela do PDV, na próxima etapa da #19 |
+| CA-4 | API: `apps/api/src/sales/sales.controller.test.ts` e `apps/api/src/sales/calculo-da-venda.test.ts` | ✅ |
+| CA-5 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-6 | API: `apps/api/src/sales/sales.controller.test.ts` e `apps/api/src/sales/calculo-da-venda.test.ts` | ✅ API; ⏸ troco na tela |
+| CA-7 | API: `apps/api/src/sales/sales.controller.test.ts` e `apps/api/src/sales/calculo-da-venda.test.ts` | ✅ API; ⏸ mensagem na tela |
+| CA-8 | API: `apps/api/src/sales/sales.controller.test.ts` | ✅ API; ⏸ mensagem na tela |
+| CA-9 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-10 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-11 | API: `apps/api/src/sales/sales.controller.test.ts` | ✅ API; ⏸ mensagem na tela |
+| CA-12 | — | ⏸ tela do PDV, na próxima etapa da #19 |
+| CA-13 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-14 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-15 | API: `apps/api/src/sales/sales.controller.test.ts` | ✅ API; ⏸ mensagem na tela |
+| CA-16 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-17 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-18 | API: `apps/api/src/sales/sales.controller.test.ts` e `apps/api/src/sales/calculo-da-venda.test.ts` | ✅ API; ⏸ mensagem na tela |
+| CA-19 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+| CA-20 | `apps/api/src/sales/sales.controller.test.ts` | ✅ |
+
+Notas:
+
+- `POST /sales` recebe `items` (`productId` e `quantity`, em milésimos), `discount` opcional (`type` `percent`, em pontos inteiros, ou `amount`, em centavos, e `value`) e `payments` (`method` e `amount`, em centavos). No dinheiro, `amount` é o valor recebido, em um único pagamento: a API calcula o aplicado e o troco. O preço vem sempre do cadastro, nunca do corpo.
+- A resposta traz a venda com `number`, `subtotal`, `discount`, `total`, `items` e `payments` (`amount`, `receivedAmount` e `changeAmount`), cada valor com o seu `*Formatted`. Ela não traz o custo, que o operador não vê.
+- `sale_items` guarda também a unidade do momento da venda: a troca de unidade do produto não muda a quantidade de vendas antigas.
+- Fora dos critérios, a API recusa: produto inativo (`422`), desconto maior que o subtotal (`400`), subtotal acima de R$ 10 bilhões (`400`), mais de 200 itens ou de 20 pagamentos (`400`). Na loja que não exige caixa, a venda de quem está com o caixa aberto entra nele.
+- Travas da venda, sempre nesta ordem: caixa, produtos, saldos (ambos por id) e contador da loja. Quem também travar mais de um deles deve seguir a mesma ordem.
 
 ---
 

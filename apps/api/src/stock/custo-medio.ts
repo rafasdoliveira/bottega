@@ -1,7 +1,4 @@
-/** Divisão de inteiros não negativos, arredondada meio para cima. */
-function dividirArredondando(dividendo: bigint, divisor: bigint) {
-  return (2n * dividendo + divisor) / (2n * divisor)
-}
+import { dividirArredondando } from '../common/calculo/dividir-arredondando.js'
 
 const MILESIMOS_POR_UNIDADE = 1000n
 const CENTESIMOS_POR_CENTAVO = 100n

@@ -106,10 +106,7 @@ export class CashSessionsService {
       ...comTexto({
         openingAmount: caixa.openingAmount,
         cashSales: totais.cashSales,
-        // PENDENTE: PIX e cartões vêm de sale_payments, que nasce com a SPEC-004
-        pixSales: 0,
-        creditCardSales: 0,
-        debitCardSales: 0,
+        ...(await this.caixas.totaisSemDinheiro(id)),
         manualEntries: totais.manualEntries,
         manualWithdrawals: totais.manualWithdrawals,
         cashRefunds: totais.cashRefunds,
@@ -182,6 +179,27 @@ export class CashSessionsService {
       fechadoPor: sessao.userId,
     })
     return (await this.caixas.buscar(id, sessao.storeId!))!
+  }
+
+  /** Caixa aberto de quem vende, travado até o fim da transação da venda (SPEC-004). */
+  travarAberto(sessao: SessaoDaRequisicao) {
+    return this.caixas.travarAberta(sessao.storeId!, sessao.userId)
+  }
+
+  /** Dinheiro de uma venda, sem o troco, no caixa travado por `travarAberto`. */
+  async registrarVenda(
+    sessao: SessaoDaRequisicao,
+    sessaoId: string,
+    saleId: string,
+    amount: number,
+  ) {
+    await this.caixas.registrarVenda({
+      tenantId: sessao.tenantId,
+      sessaoId,
+      userId: sessao.userId,
+      saleId,
+      amount,
+    })
   }
 
   private async travar(id: string, storeId: string) {

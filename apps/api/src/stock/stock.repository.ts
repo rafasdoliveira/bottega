@@ -8,7 +8,7 @@ import {
 } from '../common/formatacao/formatacao.js'
 import { custoMedioEmCentavos } from './custo-medio.js'
 
-export type TipoDeMovimentacao = 'entry' | 'adjustment'
+export type TipoDeMovimentacao = 'entry' | 'adjustment' | 'sale'
 
 interface LinhaDaMovimentacao {
   id: string
@@ -39,8 +39,10 @@ export interface NovaMovimentacao {
   stockAfter: number
   averageCostAfter: number
   reason: string | null
-  idempotencyKey: string
-  requestHash: string
+  /** Na baixa da venda, a chave e o hash ficam na própria venda (ADR-010). */
+  idempotencyKey: string | null
+  requestHash: string | null
+  saleId: string | null
 }
 
 export type Movimentacao = ReturnType<typeof paraResposta>
@@ -131,8 +133,8 @@ export class StockRepository {
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO stock_movements (tenant_id, store_id, product_id, user_id, type, quantity,
          total_cost, stock_before, stock_after, average_cost_after, reason, idempotency_key,
-         request_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         request_hash, sale_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING id`,
       [
         nova.tenantId,
@@ -148,6 +150,7 @@ export class StockRepository {
         nova.reason,
         nova.idempotencyKey,
         nova.requestHash,
+        nova.saleId,
       ],
     )
     return rows[0]!.id

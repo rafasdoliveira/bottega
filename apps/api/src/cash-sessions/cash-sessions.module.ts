@@ -7,5 +7,6 @@ import { CashSessionsService } from './cash-sessions.service.js'
 @Module({
   controllers: [CashSessionsController],
   providers: [CashSessionsService, CashSessionsRepository],
+  exports: [CashSessionsService],
 })
 export class CashSessionsModule {}

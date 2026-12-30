@@ -159,6 +159,30 @@ export class CashSessionsRepository {
     )
   }
 
+  /** Trava o caixa aberto da pessoa na loja: o fechamento simultâneo espera a venda, ou vice-versa. */
+  async travarAberta(storeId: string, userId: string) {
+    const { rows } = await this.db.transacao().query<{ id: string }>(
+      `SELECT id FROM cash_sessions
+       WHERE store_id = $1 AND user_id = $2 AND status = 'open' FOR UPDATE`,
+      [storeId, userId],
+    )
+    return rows[0]?.id
+  }
+
+  async registrarVenda(venda: {
+    tenantId: string
+    sessaoId: string
+    userId: string
+    saleId: string
+    amount: number
+  }) {
+    await this.db.transacao().query(
+      `INSERT INTO cash_movements (tenant_id, cash_session_id, user_id, type, amount, sale_id)
+       VALUES ($1, $2, $3, 'sale', $4, $5)`,
+      [venda.tenantId, venda.sessaoId, venda.userId, venda.amount, venda.saleId],
+    )
+  }
+
   async aberta(storeId: string, userId: string) {
     const { rows } = await this.db.transacao().query<LinhaDaSessao>(
       `${CONSULTA_DA_SESSAO}
@@ -207,6 +231,27 @@ export class CashSessionsRepository {
       cashRefunds: Number(linha.cashRefunds),
       manualEntries: Number(linha.manualEntries),
       manualWithdrawals: Number(linha.manualWithdrawals),
+    }
+  }
+
+  /** PIX e cartões das vendas da sessão: só informação, não entram no dinheiro esperado. */
+  async totaisSemDinheiro(id: string) {
+    const { rows } = await this.db
+      .transacao()
+      .query<Record<'pixSales' | 'creditCardSales' | 'debitCardSales', string>>(
+        `SELECT
+           coalesce(sum(p.amount) FILTER (WHERE p.method = 'pix'), 0) AS "pixSales",
+           coalesce(sum(p.amount) FILTER (WHERE p.method = 'credit_card'), 0) AS "creditCardSales",
+           coalesce(sum(p.amount) FILTER (WHERE p.method = 'debit_card'), 0) AS "debitCardSales"
+         FROM sale_payments p JOIN sales s ON s.id = p.sale_id
+         WHERE s.cash_session_id = $1`,
+        [id],
+      )
+    const linha = rows[0]!
+    return {
+      pixSales: Number(linha.pixSales),
+      creditCardSales: Number(linha.creditCardSales),
+      debitCardSales: Number(linha.debitCardSales),
     }
   }
 

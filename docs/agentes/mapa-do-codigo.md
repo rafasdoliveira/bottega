@@ -47,6 +47,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `database/003-produtos-e-categorias.sql` | Categorias, produtos, sequência de SKU e saldo, custo médio e mínimo por loja, com RLS e `unaccent` na busca (SPEC-002) |
 | `database/004-movimentacoes-de-estoque.sql` | Livro de movimentações de estoque (`stock_movements`), com a chave de idempotência, e a escrita do saldo e do custo médio (SPEC-003) |
 | `database/005-sessoes-de-caixa.sql` | Sessões de caixa (uma aberta por operador e loja) e movimentações do caixa, com a chave de idempotência (SPEC-005) |
+| `database/006-vendas.sql` | Vendas, itens e pagamentos, contador de vendas por loja e o vínculo da venda com o estoque e o caixa (SPEC-004) |
 | `database/local/iniciar-banco.sh` | Só no banco local: aplica os scripts e cria o usuário da API (`API_DB_USER`)    |
 
 ### `apps/api` (NestJS)
@@ -59,6 +60,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/common/health/`        | `GET /health`, para conferir se a API está no ar                                 |
 | `src/common/config/`        | Variáveis de ambiente da API (`DATABASE_URL`, `JWT_SECRET`)                       |
 | `src/common/database/`      | Pool do `pg` e `Database`: transação com `app.tenant_id` e `app.store_id` (ADR-008); `violouUnicidade` para o erro 23505 |
+| `src/common/calculo/`       | Divisão de inteiros arredondada meio para cima, a função única do ADR-009          |
 | `src/common/formatacao/`    | Texto pt-BR de dinheiro e quantidade que acompanha cada inteiro (ADR-009)         |
 | `src/common/auth/`          | JWT de acesso (`TokenDeAcessoGuard`), `@Publica()`, `@SessaoAtual()`, `@Papeis()` e `@AceitaSenhaProvisoria()` |
 | `src/common/senha/`         | Política de senha e geração da senha provisória (SPEC-008)                        |
@@ -71,6 +73,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/cash-sessions/`        | Caixa: abrir, movimentar, resumo, fechar e histórico, no fuso da loja (SPEC-005) |
 | `src/categories/`           | Categorias do tenant: listar, cadastrar e renomear (SPEC-002)                     |
 | `src/products/`             | Produtos: listar com busca e saldo da loja, cadastrar com SKU gerado, alterar e excluir (SPEC-002) |
+| `src/sales/`                | `POST /sales`: venda com itens, desconto, pagamentos, baixa de estoque e caixa numa transação; as contas ficam em `calculo-da-venda.ts` (SPEC-004) |
 | `src/stock/`                | Entradas, ajustes e histórico de estoque da loja, e a função única do custo médio (`custo-medio.ts`) (SPEC-003) |
 | `src/users/`                | Usuários do tenant: listar, cadastrar, alterar e gerar senha provisória (SPEC-008) |
 | `src/cli/`                  | `criar-empresa`: cadastra empresa, loja e administrador de demonstração          |

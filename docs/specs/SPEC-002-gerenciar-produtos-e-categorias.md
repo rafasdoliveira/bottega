@@ -1,6 +1,6 @@
 # SPEC-002 · Gerenciar produtos e categorias
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** responsável pelo produto
 - **Data:** 2026-12-03
 - **Issue:** #17
@@ -92,7 +92,7 @@ Branch `17-gerenciar-produtos-e-categorias`. Schema em `database/003-produtos-e-
 | CA-2 | API: `apps/api/src/products/products.controller.test.ts` (cadastro e edição); tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
 | CA-3 | API: `apps/api/src/products/products.controller.test.ts` (cadastro e edição); tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
 | CA-4 | `apps/api/src/products/products.controller.test.ts` | ✅ |
-| CA-5 | tela: `apps/web/src/products/ProdutosPage.test.tsx` | ⏸ a recusa na API espera a `sale_items` da SPEC-004; hoje o `DELETE /products/:id` exclui |
+| CA-5 | API: `apps/api/src/sales/sales.controller.test.ts`; tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
 | CA-6 | `apps/api/src/products/products.controller.test.ts` | ✅ |
 | CA-7 | API: `apps/api/src/products/products.controller.test.ts`; tela: `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
 | CA-8 | `apps/web/src/products/ProdutosPage.test.tsx` | ✅ |
