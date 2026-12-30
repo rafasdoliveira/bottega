@@ -252,6 +252,27 @@ describe('ProdutosPage', () => {
     })
   })
 
+  it('troca de unidade recusada mostra a mensagem da API e mantém o formulário aberto', async () => {
+    // Arrange
+    const mensagem =
+      'A unidade não pode mudar para un: há loja com saldo ou estoque mínimo fracionado deste produto'
+    simularApi({
+      'GET /products': { status: 200, data: [{ ...cafe, unit: 'kg' }] },
+      'GET /categories': { status: 200, data: [mercearia] },
+      'PATCH /products/p1': erro(422, mensagem),
+    })
+    renderizarComConsultas(<ProdutosPage storeId="s1" papel="admin" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Café 500 g' }))
+    await userEvent.selectOptions(await screen.findByLabelText('Unidade'), 'un')
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar produto' }))
+
+    // Assert
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensagem)
+    expect(screen.getByLabelText('Unidade')).toHaveValue('un')
+  })
+
   it('a busca envia o termo digitado para a API', async () => {
     // Arrange
     const api = simularApi({
